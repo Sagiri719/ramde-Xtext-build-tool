@@ -12,7 +12,7 @@ LINK_STYLES = ("none", "vscode")
 LAYOUTS = ("dot", "smetana")
 
 
-def header(layout: str = "dot") -> list[str]:
+def header(layout: str = "dot", direction: str = "left to right") -> list[str]:
     """PlantUML preamble (skin settings) - identical to the Eclipse generator's."""
     lines = ["@startuml"]
     if layout == "smetana":
@@ -24,7 +24,7 @@ def header(layout: str = "dot") -> list[str]:
         "skinparam RoundCorner 8",
         "skinparam ArrowColor #2C3E50",
         "skinparam ArrowThickness 1.5",
-        "left to right direction",
+        f"{direction} direction",
         "",
     ]
     return lines

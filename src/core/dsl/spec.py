@@ -15,3 +15,4 @@ class DSLSpec:
     description: str
     configure: Callable
     renderer: PumlRenderer
+    ocl: str | None = None

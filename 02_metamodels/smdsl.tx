@@ -1,0 +1,20 @@
+StateMachineModel:
+    'StateMachineModel' name=EString '{'
+        'initial' initial=[State|EString]
+        'states' '{' states+=State[','] '}'
+        ('transitions' '{' transitions+=Transition[','] '}')?
+    '}'
+;
+
+State:
+    'State' name=EString
+;
+
+Transition:
+    source=[State|EString] '->' target=[State|EString]
+    ('label' label=EString)?
+;
+
+EString: STRING | ID;
+
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

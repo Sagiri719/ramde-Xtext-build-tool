@@ -1,12 +1,16 @@
 """PlantUML use-case diagram for a ``UCModel`` (port of ``UseCasePlantUMLConverter``)."""
 from __future__ import annotations
 
+import textwrap
+
 from textx import get_model
 
 from ...plantuml.common import Links, escape, header, quote_text, sanitize
 from ...plantuml.presentation import PumlRenderer
+from .requirements import RequirementsPumlRenderer
 
 class UseCasesPumlRenderer(PumlRenderer):
+    WRAP = 30
 
     @staticmethod
     def _actor_id(actor) -> str:
@@ -21,7 +25,7 @@ class UseCasesPumlRenderer(PumlRenderer):
         req_model = get_model(requirement)
         return f"req_{sanitize(req_model.name)}_{sanitize(requirement.name)}"
 
-    def render(self, model, links: Links | None = None, layout: str = "dot") -> str:
+    def render(self, model, links: Links | None = None, layout: str = "dot", omit_refines: bool = False) -> str:
         links = links or Links()
         out = header(layout)
         model_name = model.name or "UCModel"
@@ -32,10 +36,11 @@ class UseCasesPumlRenderer(PumlRenderer):
         for actor in actors:
             use_cases.update(dict.fromkeys(actor.acts))
         requirements = {}
-        for use_case in use_cases:
-            requirement = getattr(use_case, "refine", None)
-            if requirement is not None:
-                requirements.setdefault(self._requirement_id(requirement), requirement)
+        if not omit_refines:
+            for use_case in use_cases:
+                requirement = getattr(use_case, "refine", None)
+                if requirement is not None:
+                    requirements.setdefault(self._requirement_id(requirement), requirement)
 
         # 1. Actors: stick figures, outside the system boundary
         for actor in actors:
@@ -48,30 +53,55 @@ class UseCasesPumlRenderer(PumlRenderer):
         for use_case in use_cases:
             label = links.label(use_case, quote_text(use_case.name))
             if use_case.description.strip():
-                label += "\\n--\\n" + escape(quote_text(use_case.description))
-            out.append(f'  usecase "{label}" as {self._use_case_id(use_case)} #D6EAF8')
+                wrapped = textwrap.wrap(use_case.description, self.WRAP)
+                if use_case.description.strip():
+                    wrapped = textwrap.wrap(
+                        use_case.description,
+                        self.WRAP
+                    )
+
+                    label += "\\n" + "\\n".join(
+                        escape(quote_text(line))
+                        for line in wrapped
+                    )
+                performers = [a.name for a in actors if use_case in a.acts]
+
+                style = "#D6EAF8"
+                tag = ""
+
+                if not performers:
+                    style = "#FADBD8"
+                elif getattr(use_case, "refine", None) is None:
+                    style = "#FCF3CF"
+            out.append(f'  usecase "{label}" as {self._use_case_id(use_case)} {style}{tag}')
         out.append("}")
         out.append("")
 
         # 3. Refined requirements are shown outside the use-case system boundary.
-        for requirement_id, requirement in requirements.items():
-            req_model = get_model(requirement)
-            name = f"{req_model.name}.{requirement.name}"
-            label = links.label(requirement, quote_text(name))
-            out.append(f'rectangle "{label}" as {requirement_id} #FCF3CF')
-        out.append("")
+        if not omit_refines:
+            for requirement_id, requirement in requirements.items():
+                req_model = get_model(requirement)
+                name = f"{req_model.name}.{requirement.name}"
+                label = links.label(requirement, quote_text(name))
+                details = [d for d in (requirement.status, requirement.priority) if d]
+                if details:
+                    label += "\\n--\\n" + " | ".join(details)
+                color = RequirementsPumlRenderer.status_color(requirement.status)
+                out.append(f'rectangle "{label}" as {requirement_id} {color}')
+            out.append("")
 
         # 4. Associations and refinement links.
         for actor in actors:
             for use_case in actor.acts:
                 out.append(f"{self._actor_id(actor)} --> {self._use_case_id(use_case)}")
-        for use_case in use_cases:
-            requirement = getattr(use_case, "refine", None)
-            if requirement is not None:
-                out.append(
-                    f"{self._use_case_id(use_case)} ..> "
-                    f"{self._requirement_id(requirement)} : refines"
-                )
+        if not omit_refines:
+            for use_case in use_cases:
+                requirement = getattr(use_case, "refine", None)
+                if requirement is not None:
+                    out.append(
+                        f"{self._use_case_id(use_case)} ..> "
+                        f"{self._requirement_id(requirement)} : refines"
+                    )
 
         out.append("@enduml")
         return "\n".join(out)

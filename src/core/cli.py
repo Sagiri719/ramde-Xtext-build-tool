@@ -6,8 +6,13 @@ from pathlib import Path
 import click
 from textx import TextXError, language_descriptions
 
-from . import __version__, build as build_mod, paths
+from . import __version__
+from . import build as build_mod
+from . import paths
+from . import ocl
+from .codegen import generate_source
 from .dsl import DSL_REGISTRY
+from .dsl.registry import dsl_for_model
 from .plantuml import LAYOUTS, LINK_STYLES
 from .plantuml import render
 
@@ -26,6 +31,18 @@ def _common_options(fn):
         help="Also render SVG (needs tools/plantuml.jar and Java).",
     )(fn)
     fn = click.option(
+        "--png/--no-png", default=False, show_default=True,
+        help="Also render PNG (needs tools/plantuml.jar and Java).",
+    )(fn)
+    fn = click.option(
+        "--ocl/--no-ocl", "ocl_check", default=True, show_default=True,
+        help="Fail on OCL invariant violations (skipped if the Java bridge is not built).",
+    )(fn)
+    fn = click.option(
+        "--omit-refines/--no-omit-refines", default=False, show_default=True,
+        help="Omit use-case refinement links (ucdsl only).",
+    )(fn)
+    fn = click.option(
         "-o", "--out", "out_dir", type=click.Path(file_okay=False, path_type=Path),
         help="Output folder [default: 02_documentation/generated].",
     )(fn)
@@ -35,16 +52,21 @@ def _common_options(fn):
     return fn
 
 
-def _run_build(inputs, out_dir, svg, links, layout) -> bool:
+def _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines) -> bool:
     inputs = inputs or (paths.models_dir(),)
     out_dir = out_dir or paths.generated_dir()
-    if svg and render.find_plantuml_jar() is None:
+    if (svg or png) and render.find_plantuml_jar() is None:
         click.echo("warning: PlantUML jar not found, writing .puml only")
-        svg = False
-    results = build_mod.build_all(inputs, out_dir, links=links, layout=layout, svg=svg)
+        svg = png = False
+    if ocl_check and not ocl.available():
+        click.echo("warning: OCL bridge not built, skipping OCL checks (see tools/ocl-bridge)")
+    results = build_mod.build_all(
+        inputs, out_dir, links=links, layout=layout, svg=svg, png=png, ocl_check=ocl_check,
+        omit_refines=omit_refines,
+    )
     for r in results:
         if r.ok:
-            click.echo(f"OK    {r.source.name:<28} -> {(r.svg or r.puml)}")
+            click.echo(f"OK    {r.source.name:<28} -> {(r.png or r.svg or r.puml)}")
         else:
             click.echo(f"FAIL  {r.source.name}: {r.error}", err=True)
     failed = sum(not r.ok for r in results)
@@ -60,13 +82,55 @@ def main():
 
 @main.command("build")
 @_common_options
-def build_cmd(inputs, out_dir, svg, links, layout):
+def build_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines):
     """Generate diagrams for INPUTS (files or folders; default: 04_models)."""
-    sys.exit(0 if _run_build(inputs, out_dir, svg, links, layout) else 1)
+    sys.exit(0 if _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines) else 1)
+
+
+@main.command("generate")
+@click.argument("state_model", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--domain", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Coffee-machine domain model supplying recipes and components.",
+)
+@click.option(
+    "-o", "--out", "output", type=click.Path(dir_okay=False, path_type=Path),
+    default="generated/coffee_machine.py", show_default=True,
+    help="Output basename; generates sibling .py and .html files.",
+)
+@click.option(
+    "--ocl/--no-ocl", "ocl_check", default=True, show_default=True,
+    help="Validate domain OCL invariants when the Java bridge is available.",
+)
+def generate_cmd(state_model, domain, output, ocl_check):
+    """Generate both CLI and interactive web simulators from a state-machine model."""
+    try:
+        state = build_mod.load_model(state_model)
+        domain_model = build_mod.load_model(domain) if domain is not None else None
+        if domain_model is not None and ocl_check:
+            if ocl.available():
+                violations = ocl.validate(
+                    domain_model, domain_model._tx_metamodel, dsl_for_model(domain_model),
+                )
+                if violations:
+                    raise click.ClickException("\n".join(v.format(str(domain)) for v in violations))
+            else:
+                click.echo("warning: OCL bridge not built, skipping OCL checks")
+        outputs = [
+            (output.with_suffix(suffix), generate_source(state, domain_model, target=target))
+            for target, suffix in [("cli", ".py"), ("web", ".html")]
+        ]
+        output.parent.mkdir(parents=True, exist_ok=True)
+        for destination, source in outputs:
+            destination.write_text(source, encoding="utf-8")
+            click.echo(f"Generated {destination}")
+    except (TextXError, ValueError, OSError, ocl.OclError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
 
 @main.command("watch")
 @_common_options
-def watch_cmd(inputs, out_dir, svg, links, layout):
+def watch_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines):
     """Rebuild diagrams whenever a model file changes (Ctrl-C to stop).
 
     Grammar changes (03_metamodels) need a restart: textX loads them once per process.
@@ -75,13 +139,41 @@ def watch_cmd(inputs, out_dir, svg, links, layout):
 
     def rebuild():
         click.echo("rebuilding...")
-        _run_build(inputs, out_dir, svg, links, layout)
+        _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines)
 
     click.echo(f"Watching {', '.join(str(i) for i in inputs)} ...")
     try:
         build_mod.watch(inputs, rebuild)
     except KeyboardInterrupt:
         click.echo("stopped.")
+
+@main.command("check")
+@click.argument("inputs", nargs=-1, type=click.Path(exists=True, path_type=Path))
+@click.option("--derived", is_flag=True, help="Also print OCL-derived values.")
+def check_cmd(inputs, derived):
+    """Validate INPUTS against their OCL constraints (default: 03_models)."""
+    failed = 0
+    for source in build_mod.discover(inputs or (paths.models_dir(),)):
+        model = build_mod.load_model(source)
+        spec = dsl_for_model(model)
+        if not spec.ocl:
+            continue
+        try:
+            report = ocl.analyze(model, model._tx_metamodel, spec)
+        except ocl.OclError as exc:
+            click.echo(f"ERROR {source.name}: {exc}", err=True)
+            failed += 1
+            continue
+        for v in report.violations:
+            click.echo(v.format(str(source)), err=True)
+        failed += bool(report.violations)
+        if not report.violations:
+            click.echo(f"OK    {source.name}")
+        if derived:
+            for d in report.derived:
+                click.echo(f"  {source.name}:{d.line}: {d.cls}.{d.name} = {d.value}")
+    sys.exit(1 if failed else 0)
+
 
 @main.command("clean")
 def clean_cmd():
@@ -114,6 +206,9 @@ def health_cmd():
         click.echo("              -> run: pip install -e .")
     line("plantuml jar", render.find_plantuml_jar())
     line("java", render.find_java())
+    line("ocl bridge", ocl.bridge.find_bridge_jar(), required=False)
+    if not ocl.bridge.find_bridge_jar():
+        click.echo("              (optional: run 'mvn package' in tools/ocl-bridge to enable OCL checks)")
     line("graphviz dot", render.find_dot(), required=False)
     if not render.find_dot():
         click.echo("              (only needed for --layout dot; use --layout smetana without it)")

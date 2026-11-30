@@ -1,0 +1,81 @@
+ReqModel OfficeCoffeeStation {
+    has {
+        Requirement "OC-01" {
+            title "Safe startup"
+            description "The station shall check its sensors before entering Ready, keeping all actuators off until startup succeeds."
+            status APPROVED
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "RAMDE Project"
+            risk HIGH
+            mitigates ("OR-01")
+        },
+        Requirement "OC-02" {
+            title "Prepare coffee"
+            description "The station shall offer Ristretto, DoubleEspresso and LongBlack, verify resources, grind beans, heat water to 90-95 C, brew and dispense the selected recipe."
+            status APPROVED
+            priority HIGH
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "RAMDE Project"
+            risk MEDIUM
+        },
+        Requirement "OC-03" {
+            title "Cancel preparation"
+            description "The station shall stop active actuators and return to Ready when the user cancels selection or beverage preparation."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type USABILITY
+            author "RAMDE Project"
+            risk MEDIUM
+        },
+        Requirement "OC-04" {
+            title "Fault handling and recovery"
+            description "The station shall enter Error on sensor, resource, thermal or dispensing faults and repeat startup checks after the cause is resolved and acknowledged."
+            status APPROVED
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "RAMDE Project"
+            risk HIGH
+            mitigates ("OR-01", "OR-02")
+        },
+        Requirement "OC-05" {
+            title "Clean the brew group"
+            description "The station shall support a 25-second rinse, resetting the cleaning counter only after completion, with a configured cleaning threshold of 80 cups."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type SUPORTABILITY
+            author "RAMDE Project"
+            risk MEDIUM
+        },
+        Requirement "OC-06" {
+            title "Standby and wake"
+            description "The station shall enter Standby after inactivity and repeat startup checks on a wake request."
+            status APPROVED
+            priority MEDIUM
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "RAMDE Project"
+            risk LOW
+        },
+        Requirement "OC-07" {
+            title "Prepare tea water"
+            description "The station shall dispense 300 ml of water at 85 C for TeaWater, using no beans and skipping grinding and coffee brewing."
+            status APPROVED
+            priority HIGH
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "RAMDE Project"
+            risk MEDIUM
+            mitigates ("OR-02")
+        }
+    }
+    risks {
+        Risk "OR-01" { description "Faulty sensors or depleted resources may allow unsafe actuator operation." },
+        Risk "OR-02" { description "Excessive temperature or a removed cup may cause a hot-water spill." }
+    }
+}

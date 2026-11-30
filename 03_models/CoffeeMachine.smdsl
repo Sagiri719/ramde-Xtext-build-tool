@@ -1,0 +1,39 @@
+StateMachineModel "Coffee Machine" {
+    initial "Self Test"
+    states {
+        State "Self Test",
+        State Idle,
+        State "Choose Beverage",
+        State "Check Resources",
+        State "Grind Beans",
+        State "Heat Water",
+        State Brew,
+        State Dispense,
+        State Clean,
+        State Error
+    }
+    transitions {
+        "Self Test" -> Idle label "all sensors OK",
+        "Self Test" -> Error label "sensor fault [FR-13]",
+        Idle -> "Choose Beverage" label "start selection",
+        "Choose Beverage" -> "Check Resources" label "recipe selected",
+        "Choose Beverage" -> Idle label "cancel selection [FR-11]",
+        "Check Resources" -> "Grind Beans" label "resources OK [FR-02, C-04]",
+        "Check Resources" -> Error label "resource fault [FR-08]",
+        "Check Resources" -> Idle label "cancel [FR-11]",
+        Idle -> Clean label "clean request [FR-09]",
+        "Grind Beans" -> "Heat Water" label "grounds ready [FR-03, C-02]",
+        "Heat Water" -> Brew label "90-95 C reached [C-01, C-03]",
+        "Heat Water" -> Error label "over-temp [C-06]",
+        Brew -> Dispense label "brew volume ready",
+        Dispense -> Idle label "pour complete [FR-05, C-07]",
+        Brew -> Error label "resource lost mid-cycle",
+        Dispense -> Error label "dispense resource fault [FR-08]",
+        "Grind Beans" -> Idle label "cancel [FR-11]",
+        "Heat Water" -> Idle label "cancel [FR-11]",
+        Brew -> Idle label "cancel [FR-11]",
+        Dispense -> Idle label "cancel [FR-11]",
+        Clean -> Idle label "rinse done, counter reset [C-05]",
+        Error -> Idle label "cause resolved + acknowledge [FR-12]"
+    }
+}

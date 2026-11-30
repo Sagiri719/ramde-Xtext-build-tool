@@ -106,4 +106,5 @@ SPEC = DSLSpec(
     description="Use-case DSL (UCModel / UseCase / Actor).",
     configure=configure,
     renderer=UseCasesPumlRenderer(),
+    ocl="ucdsl.ocl",
 )

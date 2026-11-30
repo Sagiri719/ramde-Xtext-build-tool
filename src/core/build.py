@@ -8,8 +8,10 @@ from typing import Callable, Iterable
 
 from textx import TextXError, metamodel_for_file
 
+from . import ocl
 from .dsl import DSL_REGISTRY
 from .plantuml import Links, RenderError, render_svg, to_plantuml
+from .plantuml.render import render
 
 MODEL_PATTERNS = tuple(spec.pattern for spec in DSL_REGISTRY.values())
 
@@ -19,6 +21,7 @@ class Result:
     source: Path
     puml: Path | None = None
     svg: Path | None = None
+    png: Path | None = None
     error: str | None = None
 
     @property
@@ -61,16 +64,25 @@ def write_diagram(
     layout: str = "dot",
     puml: bool = True,
     svg: bool = False,
-) -> tuple[Path | None, Path | None]:
-    """Write ``<target_base>.puml`` and/or ``<target_base>.svg`` for one parsed model."""
-    source = to_plantuml(model, Links(links), layout)
+    png: bool = False,
+    omit_refines: bool = False,
+) -> tuple[Path | None, Path | None, Path | None]:
+    """Write ``<target_base>.puml`` / ``.svg`` / ``.png`` for one parsed model."""
+    source = to_plantuml(model, Links(links), layout, omit_refines=omit_refines)
     puml_path = _write(Path(f"{target_base}.puml"), source) if puml else None
     svg_path = _write(Path(f"{target_base}.svg"), render_svg(source)) if svg else None
-    return puml_path, svg_path
+    png_path = None
+    if png:
+        png_path = Path(f"{target_base}.png")
+        png_path.parent.mkdir(parents=True, exist_ok=True)
+        png_path.write_bytes(render(source, "png"))
+    return puml_path, svg_path, png_path
 
 
 def build_file(
-    path: Path, out_dir: Path, base_dir: Path, *, links: str, layout: str, svg: bool
+    path: Path, out_dir: Path, base_dir: Path, *,
+    links: str, layout: str, svg: bool, png: bool = False, ocl_check: bool = True,
+    omit_refines: bool = False,
 ) -> Result:
     """Build one model. Errors are captured in the result so one bad file doesn't stop the rest."""
     result = Result(source=path)
@@ -80,10 +92,17 @@ def build_file(
         except ValueError:
             rel_parent = Path()
         base = out_dir / rel_parent / path.name  # e.g. smarthome.ucdsl -> smarthome.ucdsl.svg
-        result.puml, result.svg = write_diagram(
-            load_model(path), base, links=links, layout=layout, svg=svg
+        model = load_model(path)
+        spec = next((s for s in DSL_REGISTRY.values() if s.root_type == type(model).__name__), None)
+        if ocl_check and spec and spec.ocl and ocl.available():
+            violations = ocl.validate(model, model._tx_metamodel, spec)
+            if violations:
+                result.error = "\n".join(v.format(str(path)) for v in violations)
+                return result
+        result.puml, result.svg, result.png = write_diagram(
+            model, base, links=links, layout=layout, svg=svg, png=png, omit_refines=omit_refines
         )
-    except (TextXError, RenderError, OSError, ValueError) as exc:
+    except (TextXError, RenderError, ocl.OclError, OSError, ValueError) as exc:
         result.error = str(exc)
     return result
 
@@ -95,6 +114,9 @@ def build_all(
     links: str = "vscode",
     layout: str = "dot",
     svg: bool = True,
+    png: bool = False,
+    ocl_check: bool = True,
+    omit_refines: bool = False,
 ) -> list[Result]:
     inputs = [Path(i) for i in inputs]
     files = discover(inputs)
@@ -102,7 +124,10 @@ def build_all(
     results = []
     for file in files:
         base_dir = next((d for d in dirs if d in file.parents), file.parent)
-        results.append(build_file(file, out_dir, base_dir, links=links, layout=layout, svg=svg))
+        results.append(build_file(
+            file, out_dir, base_dir, links=links, layout=layout, svg=svg, png=png,
+            ocl_check=ocl_check, omit_refines=omit_refines,
+        ))
     return results
 
 

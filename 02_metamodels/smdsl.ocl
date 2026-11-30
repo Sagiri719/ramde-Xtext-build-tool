@@ -1,0 +1,11 @@
+package smdsl
+
+context StateMachineModel
+inv NonEmptyStates: self.states->size() >= 1
+
+inv UniqueStateNames: self.states->isUnique(s | s.name)
+
+context Transition
+inv ValidSourceTarget: self.source <> null and self.target <> null
+
+endpackage

@@ -1,0 +1,52 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+skinparam RectangleFontStyle plain
+skinparam rectangle<<CRITICAL>> {
+  BorderColor #C0392B
+  BorderThickness 3
+}
+skinparam rectangle<<HIGH>> {
+  BorderColor #E67E22
+  BorderThickness 3
+}
+skinparam rectangle<<Unmitigated Risk>> {
+  BorderColor #C0392B
+  BorderThickness 3
+}
+
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:3:9 OC-01]]\n<b>Safe startup</b>\n--\nThe station shall check its sensors\nbefore entering Ready, keeping all\nactuators off...\n\nAPPROVED | CRITICAL\nrisks: OR-01" as OC_01 <<CRITICAL>> #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:14:9 OC-02]]\n<b>Prepare coffee</b>\n--\nThe station shall offer Ristretto,\nDoubleEspresso and LongBlack, verify\nresources,...\n\nAPPROVED | HIGH" as OC_02 <<HIGH>> #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:24:9 OC-03]]\n<b>Cancel preparation</b>\n--\nThe station shall stop active\nactuators and return to Ready when\nthe user cancels...\n\nAPPROVED | HIGH" as OC_03 <<HIGH>> #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:34:9 OC-04]]\n<b>Fault handling and recovery</b>\n--\nThe station shall enter Error on\nsensor, resource, thermal or\ndispensing faults and...\n\nAPPROVED | CRITICAL\nrisks: OR-01, OR-02" as OC_04 <<CRITICAL>> #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:45:9 OC-05]]\n<b>Clean the brew group</b>\n--\nThe station shall support a\n25-second rinse, resetting the\ncleaning counter only after...\n\nAPPROVED | HIGH" as OC_05 <<HIGH>> #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:55:9 OC-06]]\n<b>Standby and wake</b>\n--\nThe station shall enter Standby\nafter inactivity and repeat startup\nchecks on a wake...\n\nAPPROVED | MEDIUM" as OC_06 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:65:9 OC-07]]\n<b>Prepare tea water</b>\n--\nThe station shall dispense 300 ml of\nwater at 85 C for TeaWater, using no\nbeans and...\n\nAPPROVED | HIGH\nrisks: OR-02" as OC_07 <<HIGH>> #D4EFDF
+
+rectangle "Risks" as risks #FDFEFE {
+  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:78:9 OR-01]]\nFaulty sensors or depleted resources..." as risk_OR_01 #FADBD8
+  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:79:9 OR-02]]\nExcessive temperature or a removed..." as risk_OR_02 #FADBD8
+}
+
+OC_01 -[#C0392B,dotted]down-> risk_OR_01
+OC_04 -[#C0392B,dotted]down-> risk_OR_01
+OC_04 -[#C0392B,dotted]down-> risk_OR_02
+OC_07 -[#C0392B,dotted]down-> risk_OR_02
+OC_01 -[hidden]down-> risks
+OC_02 -[hidden]down-> risks
+OC_03 -[hidden]down-> risks
+OC_04 -[hidden]down-> risks
+OC_05 -[hidden]down-> risks
+OC_06 -[hidden]down-> risks
+OC_07 -[hidden]down-> risks
+
+legend right
+  Fill = status (green approved, yellow review, blue draft, red rejected)
+  Bold border = HIGH (orange) / CRITICAL (red) priority
+  Nested = refined by; dotted arrow = also refined by; red arrow = group mitigates risk
+  Red border = risk with no mitigating requirement
+endlegend
+@enduml

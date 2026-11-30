@@ -5,5 +5,10 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
-01_documentation/generated/
 tools/plantuml-1.2026.8.jar
+
+# Eclipse workspace
+.metadata/
+.metadata.zip
+tools/ocl-bridge/target/
+tools/ocl-bridge/dependency-reduced-pom.xml

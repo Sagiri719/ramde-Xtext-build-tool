@@ -1,0 +1,336 @@
+ReqModel AutomaticCoffeeMachine
+{
+    has {
+        Requirement "FR-BEV"
+        {
+            title "Beverage Preparation"
+            description "End-to-end capability to select, verify, grind, heat, pump and customize a beverage."
+            status DRAFT
+            priority CRITICAL
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk MEDIUM
+            requirement ("FR-01", "FR-02", "FR-03", "FR-04", "FR-05", "FR-06", "FR-11", "FR-14")
+        },
+        Requirement "FR-SAF"
+        {
+            title "Safety and Fault Handling"
+            description "Monitoring, error states, recovery and hardware safety constraints."
+            status REVIEW
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            requirement ("FR-07", "FR-08", "FR-12", "FR-13", "C-01", "C-02", "C-03", "C-04", "C-06", "C-07", "C-08")
+        },
+        Requirement "FR-MNT"
+        {
+            title "Maintenance"
+            description "Cup counting, cleaning prompt and blocking, cleaning cycle."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type SUPORTABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+            requirement ("FR-09", "FR-10", "C-05")
+        },
+
+        Requirement "FR-01"
+        {
+            title "Beverage Selection"
+            description "The system shall allow the user to select from the available beverage types (e.g. Espresso, Americano, Hot Water)."
+            status REVIEW
+            priority HIGH
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk LOW
+        },
+        Requirement "FR-02"
+        {
+            title "Resource Verification"
+            description "Before initiating a brewing cycle, the system shall verify that sufficient water, coffee beans (not required for Hot Water) and drip tray capacity are available, and that the service door and bean container lid are closed."
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk MEDIUM
+        },
+        Requirement "FR-03"
+        {
+            title "Grinding Execution"
+            description "The system shall activate the grinder for the duration specified by the selected beverage recipe."
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk MEDIUM
+        },
+        Requirement "FR-04"
+        {
+            title "Heating Execution"
+            description "The system shall heat water to the recipe target temperature (default range 90-95 degC) before dispensing."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk HIGH
+            mitigates ("R-08")
+        },
+        Requirement "FR-05"
+        {
+            title "Pumping and Dispensing"
+            description "The system shall operate the water pump to dispense the recipe water volume through the brewing chamber into the cup."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk MEDIUM
+        },
+        Requirement "FR-06"
+        {
+            title "Recipe Customization"
+            description "The system shall allow setting custom recipe parameters (water volume in mL, bean weight in g, target temperature in degC). Values outside the configured safe limits shall be rejected."
+            status APPROVED
+            priority MEDIUM
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk MEDIUM
+            requirement ("NFR-02")
+            mitigates ("R-09")
+        },
+        Requirement "FR-11"
+        {
+            title "Cancel Beverage"
+            description "The system shall allow the user to cancel a beverage in progress, stopping grinder, heater and pump and returning to Idle."
+            status APPROVED
+            priority MEDIUM
+            verificationMethod DEMONSTRATION
+            type USABILITY
+            author "Tiago Barros"
+            risk LOW
+        },
+        Requirement "FR-14"
+        {
+            title "Cup Presence Detection"
+            description "The system shall not start dispensing when no cup is detected under the outlet."
+            status APPROVED
+            priority LOW
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk LOW
+            mitigates ("R-04")
+        },
+
+        Requirement "FR-07"
+        {
+            title "Resource Level Monitoring"
+            description "The system shall continuously monitor water level, bean container level, drip tray fill level, boiler temperature, and service door / bean lid state."
+            status APPROVED
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+        },
+        Requirement "FR-08"
+        {
+            title "Error Handling"
+            description "At any time, including during a brewing cycle, the system shall halt brewing and enter the Error state if water is empty, beans are empty, or the drip tray is full, and shall display the cause."
+            status APPROVED
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            requirement ("NFR-01")
+        },
+        Requirement "FR-12"
+        {
+            title "Error Recovery"
+            description "The system shall leave the Error state and return to Idle only after the error cause has been resolved and acknowledged by the user."
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+        },
+        Requirement "FR-13"
+        {
+            title "Sensor Fault Detection"
+            description "The system shall detect implausible or missing sensor readings (water, temperature, tray, door/lid) and enter the Error state."
+            status REVIEW
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            mitigates ("R-07")
+        },
+        Requirement "C-01"
+        {
+            title "Safe Heating"
+            description "The boiler heater must never be turned ON if the water level sensor indicates EMPTY."
+            status DRAFT
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            mitigates ("R-01")
+        },
+        Requirement "C-02"
+        {
+            title "Grinder Safety"
+            description "The grinder motor must never run if the service door or the bean container lid is open."
+            status DRAFT
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            mitigates ("R-03")
+        },
+        Requirement "C-03"
+        {
+            title "Temperature Bound"
+            description "For coffee beverages, water dispensing shall only occur when the measured water temperature is between 90 degC and 95 degC. Bounds for Hot Water to be defined."
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+            mitigates ("R-02", "R-08")
+        },
+        Requirement "C-04"
+        {
+            title "Drip Tray Overflow Prevention"
+            description "The brewing cycle cannot start if the drip tray level is FULL."
+            status REVIEW
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+            mitigates ("R-04")
+        },
+        Requirement "C-06"
+        {
+            title "Over-Temperature Cutoff"
+            description "The boiler heater shall be switched OFF when the measured temperature exceeds the maximum safe temperature (value TBD, hardware dependent)."
+            status DRAFT
+            priority CRITICAL
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            mitigates ("R-01", "R-02")
+        },
+        Requirement "C-07"
+        {
+            title "Pump Dry-Run Protection"
+            description "The water pump must never run if the water level sensor indicates EMPTY."
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk HIGH
+            mitigates ("R-05")
+        },
+        Requirement "C-08"
+        {
+            title "Safe State on Power Restoration"
+            description "After a power loss, all actuators shall remain OFF and the system shall perform a sensor check before returning to Idle."
+            status APPROVED
+            priority HIGH
+            verificationMethod DEMONSTRATION
+            type RELIABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+            mitigates ("R-10")
+        },
+
+        Requirement "FR-09"
+        {
+            title "Cleaning Cycle"
+            description "After a configured number of cups the system shall prompt the user for a cleaning cycle (hot water rinse through the brewing chamber for a configured duration) and reset servedCupCount on completion."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type SUPORTABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+            mitigates ("R-06")
+        },
+        Requirement "FR-10"
+        {
+            title "Cup Counting"
+            description "The system shall increment servedCupCount after each successfully completed beverage."
+            status APPROVED
+            priority MEDIUM
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago Barros"
+            risk LOW
+        },
+        Requirement "C-05"
+        {
+            title "Maintenance Threshold"
+            description "If servedCupCount >= maxCupsBeforeCleaning, the machine shall block new beverage requests until a CleaningCycle is completed."
+            status APPROVED
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Tiago Barros"
+            risk MEDIUM
+            mitigates ("R-06")
+        },
+
+        Requirement "NFR-01"
+        {
+            title "Error Visibility"
+            description "The user interface shall display a message identifying the cause of any Error state (e.g. 'Refill Water')."
+            status APPROVED
+            priority MEDIUM
+            verificationMethod DEMONSTRATION
+            type USABILITY
+            author "Tiago Barros"
+            risk LOW
+        },
+        Requirement "NFR-02"
+        {
+            title "Configurability"
+            description "Recipes, safe parameter limits, cup threshold and rinse duration shall be configurable parameters, not hard-coded values."
+            status REVIEW
+            priority MEDIUM
+            verificationMethod INSPECTION
+            type SUPORTABILITY
+            author "Tiago Barros"
+            risk LOW
+        }
+    }
+    risks {
+        Risk "R-01" { description "Boiler dry-fire or overheating (heater ON without water, or temperature runaway), causing hardware damage or fire." },
+        Risk "R-02" { description "Scalding: user burned by water or steam outside the intended temperature range." },
+        Risk "R-03" { description "Injury from exposed grinder while it is running (door or lid open)." },
+        Risk "R-04" { description "Overflow or spill from a full drip tray or a missing cup, causing mess, electrical hazard or slipping." },
+        Risk "R-05" { description "Pump runs dry or without a brewing path, causing pump damage." },
+        Risk "R-06" { description "Hygiene degradation: skipped cleaning leads to contamination or residue buildup." },
+        Risk "R-07" { description "Faulty or stuck sensor gives wrong readings, defeating the safety interlocks." },
+        Risk "R-08" { description "Poor beverage quality from out-of-range temperature or wrong recipe execution." },
+        Risk "R-09" { description "Invalid custom recipe parameters (volume, weight, temperature) cause unsafe or wasteful operation." },
+        Risk "R-10" { description "Unsafe or undefined machine state after a power loss mid-cycle." }
+    }
+}

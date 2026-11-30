@@ -9,6 +9,7 @@ ReqModel:
 Requirement:
     'Requirement' name=EString
     '{'
+        ('title' title=EString)?
         ('description' description=EString)?
         ('status' status=RequirementStatus)?
         ('priority' priority=RequirementPriority)?
@@ -31,7 +32,7 @@ Risk:
 RequirementStatus:   'DRAFT' | 'REVIEW' | 'APPROVED' | 'REJECTED';
 RequirementPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 VerificationMethod:  'ANALISYS' | 'DEMONSTRATION' | 'INSPECTION' | 'TEST';
-RequirementType:     'FUNCTIONALITY' | 'USABILITY' | 'RELIABILITY' | 'SUPORTABILITY' | 'LEGAL';
+RequirementType:     'FUNCTIONALITY' | 'USABILITY' | 'RELIABILITY' | 'SUPORTABILITY';
 RequirementRisk:     'LOW' | 'MEDIUM' | 'HIGH';
 
 EString: STRING | ID;

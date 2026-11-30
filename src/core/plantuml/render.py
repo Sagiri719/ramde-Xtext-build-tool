@@ -47,6 +47,11 @@ def find_dot() -> str | None:
 
 def render_svg(plantuml_source: str, *, timeout: float = 120) -> str:
     """Render PlantUML text to an SVG string. Raises :class:`RenderError` on failure."""
+    return render(plantuml_source, "svg", timeout=timeout).decode("utf-8")
+
+
+def render(plantuml_source: str, fmt: str = "svg", *, timeout: float = 120) -> bytes:
+    """Render PlantUML text to ``fmt`` (``svg`` or ``png``) bytes."""
     jar = find_plantuml_jar()
     if jar is None:
         raise RenderError(
@@ -62,7 +67,7 @@ def render_svg(plantuml_source: str, *, timeout: float = 120) -> str:
     if dot:
         env["GRAPHVIZ_DOT"] = dot
 
-    cmd = [java, "-Djava.awt.headless=true", "-jar", str(jar), "-pipe", "-tsvg", "-charset", "UTF-8"]
+    cmd = [java, "-Djava.awt.headless=true", "-jar", str(jar), "-pipe", f"-t{fmt}", "-charset", "UTF-8"]
     try:
         proc = subprocess.run(
             cmd, input=plantuml_source.encode("utf-8"), capture_output=True, env=env, timeout=timeout
@@ -75,4 +80,4 @@ def render_svg(plantuml_source: str, *, timeout: float = 120) -> str:
         if dot is None and "dot" in detail.lower():
             detail += "\nGraphviz 'dot' not found: install it, put it in tools/graphviz/, or use --layout smetana."
         raise RenderError(f"PlantUML failed (exit {proc.returncode}): {detail}")
-    return proc.stdout.decode("utf-8")
+    return proc.stdout

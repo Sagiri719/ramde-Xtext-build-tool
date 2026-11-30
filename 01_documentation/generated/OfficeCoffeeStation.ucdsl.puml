@@ -1,0 +1,45 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+actor "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:91:9 OfficeUser]]" as actor_OfficeUser
+actor "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:92:9 Caretaker]]" as actor_Caretaker
+
+rectangle "OfficeCoffeeUseCases" as uc_model_OfficeCoffeeUseCases #F4F6F7 {
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:3:9 OU-01 Start Station]]\nThe station performs its\nstartup self-test before\naccepting requests." as uc_OU_01_Start_Station #D6EAF8
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:14:9 OU-02 Prepare Coffee]]\nAn office user prepares\nRistretto, DoubleEspresso or\nLongBlack." as uc_OU_02_Prepare_Coffee #D6EAF8
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:30:9 OU-03 Prepare Tea Water]]\nAn office user obtains hot\nwater without activating the\ngrinder." as uc_OU_03_Prepare_Tea_Water #D6EAF8
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:44:9 OU-04 Cancel Beverage]]\nThe user cancels selection or\nan active preparation phase." as uc_OU_04_Cancel_Beverage #D6EAF8
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:54:9 OU-05 Recover from Fault]]\nA resolved fault is\nacknowledged before repeating\nstartup checks." as uc_OU_05_Recover_from_Fault #D6EAF8
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:66:9 OU-06 Rinse Station]]\nA caretaker cleans the brew\ngroup." as uc_OU_06_Rinse_Station #D6EAF8
+  usecase "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.ucdsl:79:9 OU-07 Standby and Wake]]\nThe station suspends operation\nafter inactivity and checks\nitself when woken." as uc_OU_07_Standby_and_Wake #D6EAF8
+}
+
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:3:9 OfficeCoffeeStation.OC-01]]\n--\nAPPROVED | CRITICAL" as req_OfficeCoffeeStation_OC_01 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:14:9 OfficeCoffeeStation.OC-02]]\n--\nAPPROVED | HIGH" as req_OfficeCoffeeStation_OC_02 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:65:9 OfficeCoffeeStation.OC-07]]\n--\nAPPROVED | HIGH" as req_OfficeCoffeeStation_OC_07 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:24:9 OfficeCoffeeStation.OC-03]]\n--\nAPPROVED | HIGH" as req_OfficeCoffeeStation_OC_03 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:34:9 OfficeCoffeeStation.OC-04]]\n--\nAPPROVED | CRITICAL" as req_OfficeCoffeeStation_OC_04 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:45:9 OfficeCoffeeStation.OC-05]]\n--\nAPPROVED | HIGH" as req_OfficeCoffeeStation_OC_05 #D4EFDF
+rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/OfficeCoffeeStation.projdsl:55:9 OfficeCoffeeStation.OC-06]]\n--\nAPPROVED | MEDIUM" as req_OfficeCoffeeStation_OC_06 #D4EFDF
+
+actor_OfficeUser --> uc_OU_01_Start_Station
+actor_OfficeUser --> uc_OU_02_Prepare_Coffee
+actor_OfficeUser --> uc_OU_03_Prepare_Tea_Water
+actor_OfficeUser --> uc_OU_04_Cancel_Beverage
+actor_OfficeUser --> uc_OU_05_Recover_from_Fault
+actor_OfficeUser --> uc_OU_07_Standby_and_Wake
+actor_Caretaker --> uc_OU_05_Recover_from_Fault
+actor_Caretaker --> uc_OU_06_Rinse_Station
+uc_OU_01_Start_Station ..> req_OfficeCoffeeStation_OC_01 : refines
+uc_OU_02_Prepare_Coffee ..> req_OfficeCoffeeStation_OC_02 : refines
+uc_OU_03_Prepare_Tea_Water ..> req_OfficeCoffeeStation_OC_07 : refines
+uc_OU_04_Cancel_Beverage ..> req_OfficeCoffeeStation_OC_03 : refines
+uc_OU_05_Recover_from_Fault ..> req_OfficeCoffeeStation_OC_04 : refines
+uc_OU_06_Rinse_Station ..> req_OfficeCoffeeStation_OC_05 : refines
+uc_OU_07_Standby_and_Wake ..> req_OfficeCoffeeStation_OC_06 : refines
+@enduml

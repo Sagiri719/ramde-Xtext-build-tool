@@ -1,0 +1,72 @@
+package cmdsl
+
+-- Positive physical quantities
+context WaterTank
+inv PositiveCapacity: self.capacityMl > 0
+
+context BeanHopper
+inv PositiveCapacity: self.capacityG > 0
+
+context DripTray
+inv PositiveCapacity: self.capacityMl > 0
+
+context Boiler
+inv PositiveValues: self.capacityMl > 0 and self.powerW > 0 and self.maxTemperatureC > 0
+
+context Pump
+inv PositiveFlow: self.flowMlPerSecond > 0
+
+context ThermalCutoff
+inv PositiveTrip: self.tripTemperatureC > 0
+inv TripBelowBoilerMax: self.tripTemperatureC <= self.boiler.maxTemperatureC
+
+context MaintenancePolicy
+inv PositiveValues: self.maxCupsBeforeCleaning > 0 and self.rinseDurationSeconds > 0
+
+-- Sensors
+context Sensor
+inv SensorKindMatchesTarget:
+  (self.kind = 'WATER_LEVEL' implies self.monitored.oclIsKindOf(WaterTank))
+  and (self.kind = 'BEAN_LEVEL' implies self.monitored.oclIsKindOf(BeanHopper))
+  and (self.kind = 'TRAY_LEVEL' implies self.monitored.oclIsKindOf(DripTray))
+  and (self.kind = 'TEMPERATURE' implies self.monitored.oclIsKindOf(Boiler))
+  and (self.kind = 'DOOR_CLOSED' implies self.monitored.oclIsKindOf(ServiceDoor))
+  and (self.kind = 'LID_CLOSED' implies self.monitored.oclIsKindOf(BeanLid))
+  and (self.kind = 'CUP_PRESENT' implies self.monitored.oclIsKindOf(Outlet))
+
+-- Machine-level rules
+context CoffeeMachine
+inv EverySensorKindPresent:
+  let kinds : Collection(String) =
+    self.components->select(c | c.oclIsKindOf(Sensor))->collect(c | c.oclAsType(Sensor).kind) in
+  Sequence{'WATER_LEVEL', 'BEAN_LEVEL', 'TRAY_LEVEL', 'TEMPERATURE', 'DOOR_CLOSED', 'LID_CLOSED', 'CUP_PRESENT'}
+    ->forAll(k | kinds->includes(k))
+
+inv RecipesFitWaterTank:
+  let tank : WaterTank = self.components->select(c | c.oclIsKindOf(WaterTank))->first().oclAsType(WaterTank) in
+  self.recipes->forAll(r | r.waterMl > 0 and r.waterMl <= tank.capacityMl)
+
+inv RecipesBelowCutoff:
+  let cutoff : ThermalCutoff = self.components->select(c | c.oclIsKindOf(ThermalCutoff))->first().oclAsType(ThermalCutoff) in
+  self.recipes->forAll(r | r.temperatureC > 0 and r.temperatureC < cutoff.tripTemperatureC)
+
+inv CoffeeRecipesFitHopperAndRange:
+  let hopper : BeanHopper = self.components->select(c | c.oclIsKindOf(BeanHopper))->first().oclAsType(BeanHopper) in
+  self.recipes->select(r | r.kind = 'COFFEE')->forAll(r |
+    r.beansG > 0 and r.beansG <= hopper.capacityG and r.temperatureC >= 90 and r.temperatureC <= 95)
+
+inv HotWaterUsesNoBeans:
+  self.recipes->select(r | r.kind = 'HOT_WATER')->forAll(r | r.beansG = 0)
+
+inv TrayHoldsLargestRecipe:
+  let tray : DripTray = self.components->select(c | c.oclIsKindOf(DripTray))->first().oclAsType(DripTray) in
+  self.recipes->forAll(r | r.waterMl <= tray.capacityMl)
+
+-- Derived values
+context Boiler
+def: heatUpSeconds : Real = self.capacityMl * 4.186 * (self.maxTemperatureC - 20.0) / self.powerW
+
+context CoffeeMachine
+def: totalRecipeWaterMl : Real = self.recipes->collect(r | r.waterMl)->sum()
+
+endpackage

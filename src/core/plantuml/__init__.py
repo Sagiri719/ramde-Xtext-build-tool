@@ -16,8 +16,8 @@ __all__ = [
 ]
 
 
-def to_plantuml(model, links: Links | None = None, layout: str = "dot") -> str:
+def to_plantuml(model, links: Links | None = None, layout: str = "dot", omit_refines: bool = False) -> str:
     """PlantUML source for a model, chosen by its registered DSL."""
     from ..dsl import dsl_for_model
 
-    return dsl_for_model(model).renderer.render(model, links, layout)
+    return dsl_for_model(model).renderer.render(model, links, layout, omit_refines=omit_refines)

@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import json
+
+from jinja2 import Environment, PackageLoader, StrictUndefined
+
+
+def generate_source(state_model, domain_model=None, *, target="cli") -> str:
+    templates = {"cli": "simulator.py.j2", "web": "visualizer.html.j2"}
+    if target not in templates:
+        raise ValueError(f"Unknown generation target: {target}")
+    if type(state_model).__name__ != "StateMachineModel":
+        raise ValueError("Expected a StateMachineModel")
+    states = [state.name for state in state_model.states]
+    if len(states) != len(set(states)):
+        raise ValueError("State names must be unique")
+    transitions = [
+        {"source": item.source.name, "target": item.target.name, "event": item.label or ""}
+        for item in state_model.transitions
+    ]
+    machines = []
+    if domain_model is not None:
+        if type(domain_model).__name__ != "CoffeeMachineModel":
+            raise ValueError("Expected a CoffeeMachineModel")
+        for machine in domain_model.machines:
+            machines.append({
+                "name": machine.name,
+                "components": [
+                    {"name": component.name, "type": type(component).__name__}
+                    for component in machine.components
+                ],
+                "recipes": [
+                    {"name": recipe.name, "kind": recipe.kind,
+                     "waterMl": recipe.waterMl, "beansG": recipe.beansG,
+                     "temperatureC": recipe.temperatureC}
+                    for recipe in machine.recipes
+                ],
+                "maintenance": {
+                    "maxCupsBeforeCleaning": machine.maintenance.maxCupsBeforeCleaning,
+                    "rinseDurationSeconds": machine.maintenance.rinseDurationSeconds,
+                },
+            })
+    data = {"name": state_model.name, "initial": state_model.initial.name,
+            "states": states, "transitions": transitions, "machines": machines}
+    environment = Environment(
+        loader=PackageLoader("core", "templates"), undefined=StrictUndefined,
+        autoescape=False, keep_trailing_newline=True,
+    )
+    return environment.get_template(templates[target]).render(
+        model_literal=repr(json.dumps(data, ensure_ascii=True, sort_keys=True)),
+        model_json=json.dumps(data, ensure_ascii=True, sort_keys=True).replace("<", "\\u003c"),
+    )
+
+
+def generate_python(state_model, domain_model=None) -> str:
+    return generate_source(state_model, domain_model)

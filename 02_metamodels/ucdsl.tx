@@ -12,6 +12,12 @@ UseCase:
     'UseCase' name=EString
     '{'
         ('description' description=EString)?
+        ('trigger' trigger=EString)?
+        ('preconditions' '(' preconditions+=EString[','] ')')?
+        ('mainScenario' '(' mainScenario+=EString[','] ')')?
+        ('extensions' '(' extensions+=EString[','] ')')?
+        ('minimalGuarantee' '(' minimalGuarantee+=EString[','] ')')?
+        ('successGuarantee' '(' successGuarantee+=EString[','] ')')?
         ('refine' refine=[req.Requirement|EString])?
     '}'
 ;

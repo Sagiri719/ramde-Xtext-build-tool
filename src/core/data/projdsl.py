@@ -50,4 +50,5 @@ SPEC = DSLSpec(
     description="Requirements DSL (ReqModel / Requirement / Risk).",
     configure=configure,
     renderer=RequirementsPumlRenderer(),
+    ocl="projdsl.ocl",
 )

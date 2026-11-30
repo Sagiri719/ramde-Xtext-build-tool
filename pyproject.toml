@@ -5,15 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ramde"
 version = "0.1.0"
-description = "textX port of the Xtext requirements / use-case DSLs with PlantUML diagram generators"
+description = "Requirements, use-case, state-machine, and coffee-machine domain DSLs with PlantUML diagram generators"
 requires-python = ">=3.9"
 dependencies = [
     "textx>=4.0",
     "click>=8",
+    "jinja2>=3.1",
+    "pytest>=7",
 ]
-
-[project.optional-dependencies]
-dev = ["pytest>=7"]
 
 [project.scripts]
 ramde = "core.cli:main"
@@ -21,17 +20,26 @@ ramde = "core.cli:main"
 # Add textX entry points for every DSL module under src/core/data/.
 # Runtime discovery and model dispatch use src/core/dsl/registry.py.
 [project.entry-points.textx_languages]
+cmdsl = "core.languages:cmdsl"
 projdsl = "core.languages:projdsl"
 ucdsl = "core.languages:ucdsl"
+smdsl = "core.languages:smdsl"
 
 [project.entry-points.textx_generators]
+cmdsl_plantuml = "core.generators:cmdsl_plantuml"
+cmdsl_svg = "core.generators:cmdsl_svg"
 projdsl_plantuml = "core.generators:projdsl_plantuml"
 ucdsl_plantuml = "core.generators:ucdsl_plantuml"
 projdsl_svg = "core.generators:projdsl_svg"
 ucdsl_svg = "core.generators:ucdsl_svg"
+smdsl_plantuml = "core.generators:smdsl_plantuml"
+smdsl_svg = "core.generators:smdsl_svg"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+core = ["templates/*.j2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

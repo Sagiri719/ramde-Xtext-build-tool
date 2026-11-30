@@ -1,0 +1,102 @@
+CoffeeMachineModel:
+    'CoffeeMachineModel' name=EString '{' machines+=CoffeeMachine '}'
+;
+
+CoffeeMachine:
+    'CoffeeMachine' name=EString '{'
+        'components' '{' components+=Component '}'
+        'recipes' '{' recipes+=Recipe '}'
+        'maintenance' maintenance=MaintenancePolicy
+    '}'
+;
+
+Component:
+    WaterTank | BeanHopper | Grinder | Boiler | Pump | BrewingChamber |
+    Outlet | DripTray | ServiceDoor | BeanLid | ControlPanel | Sensor | ThermalCutoff
+;
+
+WaterTank:
+    'WaterTank' name=EString '{' 'capacityMl' capacityMl=FLOAT '}'
+;
+BeanHopper:
+    'BeanHopper' name=EString '{' 'capacityG' capacityG=FLOAT '}'
+;
+Grinder:
+    'Grinder' name=EString '{'
+        'drawsFrom' source=[BeanHopper|EString]
+        'feeds' target=[BrewingChamber|EString]
+    '}'
+;
+Boiler:
+    'Boiler' name=EString '{'
+        'capacityMl' capacityMl=FLOAT
+        'powerW' powerW=FLOAT
+        'maxTemperatureC' maxTemperatureC=FLOAT
+        'feeds' target=[BrewingChamber|EString]
+    '}'
+;
+Pump:
+    'Pump' name=EString '{'
+        'flowMlPerSecond' flowMlPerSecond=FLOAT
+        'drawsFrom' source=[WaterTank|EString]
+        'feeds' target=[Boiler|EString]
+    '}'
+;
+BrewingChamber:
+    'BrewingChamber' name=EString '{' 'dispensesThrough' target=[Outlet|EString] '}'
+;
+Outlet: 'Outlet' name=EString;
+DripTray:
+    'DripTray' name=EString '{'
+        'capacityMl' capacityMl=FLOAT
+        'collectsFrom' outlet=[Outlet|EString]
+    '}'
+;
+ServiceDoor:
+    'ServiceDoor' name=EString '{' 'accesses' chamber=[BrewingChamber|EString] '}'
+;
+BeanLid:
+    'BeanLid' name=EString '{' 'covers' hopper=[BeanHopper|EString] '}'
+;
+ControlPanel:
+    'ControlPanel' name=EString '{' 'offers' recipes+=[Recipe|EString][','] '}'
+;
+
+Sensor:
+    'Sensor' name=EString '{'
+        'kind' kind=SensorKind
+        'monitors' monitored=[Component|EString]
+    '}'
+;
+SensorKind:
+    'WATER_LEVEL' | 'BEAN_LEVEL' | 'TRAY_LEVEL' | 'TEMPERATURE' |
+    'DOOR_CLOSED' | 'LID_CLOSED' | 'CUP_PRESENT'
+;
+ThermalCutoff:
+    'ThermalCutoff' name=EString '{'
+        'protects' boiler=[Boiler|EString]
+        'tripTemperatureC' tripTemperatureC=FLOAT
+    '}'
+;
+
+Recipe:
+    'Recipe' name=EString '{'
+        'kind' kind=BeverageKind
+        'brewedBy' chamber=[BrewingChamber|EString]
+        'waterMl' waterMl=FLOAT
+        'beansG' beansG=FLOAT
+        'temperatureC' temperatureC=FLOAT
+    '}'
+;
+BeverageKind: 'COFFEE' | 'HOT_WATER';
+
+MaintenancePolicy:
+    '{'
+        'cleans' chamber=[BrewingChamber|EString]
+        'maxCupsBeforeCleaning' maxCupsBeforeCleaning=INT
+        'rinseDurationSeconds' rinseDurationSeconds=FLOAT
+    '}'
+;
+
+EString: STRING | ID;
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

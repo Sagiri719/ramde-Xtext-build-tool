@@ -1,0 +1,52 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+top to bottom direction
+
+skinparam ArrowColor #527A75
+skinparam ArrowThickness 1.25
+skinparam state {
+  BackgroundColor #EDF4F1
+  BorderColor #527A75
+  FontColor #25423D
+  FontStyle bold
+}
+title Coffee Machine
+state "Self Test" as state_0_Self_Test #D5EBE2
+state "Idle" as state_1_Idle #EDF4F1
+state "Choose Beverage" as state_2_Choose_Beverage #EDF4F1
+state "Check Resources" as state_3_Check_Resources #EDF4F1
+state "Grind Beans" as state_4_Grind_Beans #EDF4F1
+state "Heat Water" as state_5_Heat_Water #EDF4F1
+state "Brew" as state_6_Brew #EDF4F1
+state "Dispense" as state_7_Dispense #EDF4F1
+state "Clean" as state_8_Clean #EDF4F1
+state "Error" as state_9_Error #F5DEDA
+[*] --> state_0_Self_Test
+state_0_Self_Test --> state_1_Idle : all sensors OK
+state_0_Self_Test --> state_9_Error : sensor fault [FR-13]
+state_1_Idle --> state_2_Choose_Beverage : start selection
+state_2_Choose_Beverage --> state_3_Check_Resources : recipe selected
+state_2_Choose_Beverage --> state_1_Idle : cancel selection [FR-11]
+state_3_Check_Resources --> state_4_Grind_Beans : resources OK [FR-02, C-04]
+state_3_Check_Resources --> state_9_Error : resource fault [FR-08]
+state_3_Check_Resources --> state_1_Idle : cancel [FR-11]
+state_1_Idle --> state_8_Clean : clean request [FR-09]
+state_4_Grind_Beans --> state_5_Heat_Water : grounds ready [FR-03, C-02]
+state_5_Heat_Water --> state_6_Brew : 90-95 C reached [C-01, C-03]
+state_5_Heat_Water --> state_9_Error : over-temp [C-06]
+state_6_Brew --> state_7_Dispense : brew volume ready
+state_7_Dispense --> state_1_Idle : pour complete [FR-05, C-07]
+state_6_Brew --> state_9_Error : resource lost mid-cycle
+state_7_Dispense --> state_9_Error : dispense resource fault\n[FR-08]
+state_4_Grind_Beans --> state_1_Idle : cancel [FR-11]
+state_5_Heat_Water --> state_1_Idle : cancel [FR-11]
+state_6_Brew --> state_1_Idle : cancel [FR-11]
+state_7_Dispense --> state_1_Idle : cancel [FR-11]
+state_8_Clean --> state_1_Idle : rinse done, counter reset\n[C-05]
+state_9_Error --> state_1_Idle : cause resolved + acknowledge\n[FR-12]
+@enduml

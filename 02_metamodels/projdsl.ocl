@@ -1,0 +1,15 @@
+package projdsl
+
+context Requirement
+inv NotItsOwnSubRequirement: self.requirement->excludes(self)
+inv ApprovedRequiresAuthor: self.status = 'APPROVED' implies self.author <> ''
+inv ApprovedHasNoRejectedParts: self.status = 'APPROVED' implies self.requirement->forAll(r | r.status <> 'REJECTED')
+inv NoDuplicateSubRequirements: self.requirement->isUnique(r | r)
+
+context Risk
+inv Described: self.description <> ''
+
+context ReqModel
+def: requirementCount : Integer = self.has->size()
+
+endpackage
