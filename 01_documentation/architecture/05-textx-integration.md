@@ -35,9 +35,9 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    A["textx check model.ucdsl"] --> B["textX resolves language by file pattern"]
+    A["textx check model.usecase"] --> B["textX resolves language by file pattern"]
     B --> C["metamodel_factory()"]
-    C --> D["metamodel_from_file(02_metamodels/ucdsl.tx, autokwd=True)"]
+    C --> D["metamodel_from_file(02_metamodels/usecase.tx, autokwd=True)"]
     D --> E["spec.configure(metamodel)<br/>scope providers + processors"]
     E --> F["model_from_file → semantic validation runs"]
     style C fill:#D6EAF8,stroke:#2C3E50
@@ -48,7 +48,7 @@ cannot match `LOWER`
 
 ## Generator targets
 
-`textx generate model.ucdsl --target plantuml` (or `svg`):
+`textx generate model.usecase --target plantuml` (or `svg`):
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +56,7 @@ sequenceDiagram
     participant T as textX
     participant G as generators._run
     participant B as build.write_diagram
-    U->>T: textx generate 03_models/x.ucdsl --target svg --links vscode -o out/
+    U->>T: textx generate 03_models/x.usecase --target svg --links vscode -o out/
     T->>G: generate(metamodel, model, output_path, overwrite, links, layout)
     G->>G: out_dir = output_path or paths.generated_dir()
     G->>G: target exists and not overwrite? → "Not overwriting", return

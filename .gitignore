@@ -12,3 +12,6 @@ tools/plantuml-1.2026.8.jar
 .metadata.zip
 tools/ocl-bridge/target/
 tools/ocl-bridge/dependency-reduced-pom.xml
+
+01_documentation/generated
+generated

@@ -27,9 +27,9 @@ def test_generator_entrypoints_exist_for_each_spec_and_target():
 def test_generator_refuses_to_overwrite(tmp_path, monkeypatch, capsys):
     from core import generators
 
-    target = tmp_path / "m.ucdsl.svg"
+    target = tmp_path / "m.usecase.svg"
     target.write_text("old")
-    fake_model = type("M", (), {"_tx_filename": str(tmp_path / "m.ucdsl")})()
+    fake_model = type("M", (), {"_tx_filename": str(tmp_path / "m.usecase")})()
 
     generators._run(fake_model, tmp_path, overwrite=False, links="none", layout="dot", svg=True)
     out = capsys.readouterr().out

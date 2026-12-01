@@ -36,7 +36,7 @@ def qualified_children(req_model):
 
 class QualifiedRequirementScope:
     def __init__(self):
-        self.pattern = "*.projdsl"
+        self.pattern = "*.requirements"
 
     def __call__(self, obj, attr, obj_ref):
         wanted = obj_ref.obj_name
@@ -101,12 +101,12 @@ def configure(metamodel) -> None:
 
 SPEC = DSLSpec(
     name="ucdsl",
-    pattern="*.ucdsl",
-    grammar="ucdsl.tx",
+    pattern="*.usecase",
+    grammar="usecase.tx",
     root_type="UCModel",
     description="Use-case DSL (UCModel / UseCase / Actor).",
     configure=configure,
     renderer=UseCasesPumlRenderer(),
     output_renderers={"diagram": PlantUMLDiagramRenderer()},
-    ocl="ucdsl.ocl",
+    ocl="usecase.ocl",
 )

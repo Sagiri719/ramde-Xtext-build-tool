@@ -1,3 +1,0 @@
-- [/] Improve project docs to not be the same thing we have in the models, but be a definition of the meta-model just like we have in '03 - domain.md'
-- [x] Add OCL to state machine
-- [x] Add option to omit use case refines

@@ -44,13 +44,13 @@ def test_builtin_specs_are_registered():
 @pytest.mark.parametrize(
     "name, pattern, grammar, root_type, renderer, outputs, defaults",
     [
-        ("cmdsl", "*.cmdsl", "cmdsl.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer,
+        ("cmdsl", "*.domain", "domain.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer,
          {"diagram"}, ("diagram",)),
-        ("projdsl", "*.projdsl", "projdsl.tx", "ReqModel", RequirementsPumlRenderer,
+        ("projdsl", "*.requirements", "requirements.tx", "ReqModel", RequirementsPumlRenderer,
          {"pdf", "srs", "diagram"}, ("pdf", "srs", "diagram")),
-        ("ucdsl", "*.ucdsl", "ucdsl.tx", "UCModel", UseCasesPumlRenderer,
+        ("ucdsl", "*.usecase", "usecase.tx", "UCModel", UseCasesPumlRenderer,
          {"diagram"}, ("diagram",)),
-        ("smdsl", "*.smdsl", "smdsl.tx", "StateMachineModel", StateMachinesPumlRenderer,
+        ("smdsl", "*.state", "state.tx", "StateMachineModel", StateMachinesPumlRenderer,
          {"diagram", "web"}, ("diagram",)),
     ],
 )
@@ -147,4 +147,4 @@ def test_unique_name_check_rejects_duplicates(monkeypatch):
 
 def test_ucdsl_scope_uses_projdsl_pattern():
     scope = ucdsl.QualifiedRequirementScope()
-    assert scope.pattern == "*.projdsl"
+    assert scope.pattern == "*.requirements"

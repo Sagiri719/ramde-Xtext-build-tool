@@ -581,12 +581,12 @@ class RequirementsPDFRenderer(OutputRenderer):
         ]
         diagrams.extend(
             (
-                f"{'Use cases' if source.suffix == '.ucdsl' else 'Domain model'}: {related.name}",
+                f"{'Use cases' if source.suffix == '.usecase' else 'Domain model'}: {related.name}",
                 render(to_plantuml(
                     related, Links("none"), request.layout, omit_refines=request.omit_refines,
                 ), "png"),
             )
-            for source, related in related_models if source.suffix in {".ucdsl", ".cmdsl"}
+            for source, related in related_models if source.suffix in {".usecase", ".domain"}
         )
 
         destination = request.target_base.with_suffix(".pdf")
@@ -596,7 +596,7 @@ class RequirementsPDFRenderer(OutputRenderer):
 
 class RequirementsSpecificationPDFRenderer(OutputRenderer):
     def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
-        relevant_suffixes = {".ucdsl", ".smdsl"}
+        relevant_suffixes = {".usecase", ".state"}
         relevant_errors = [
             (path, error) for path, error in request.related_errors
             if path.suffix in relevant_suffixes

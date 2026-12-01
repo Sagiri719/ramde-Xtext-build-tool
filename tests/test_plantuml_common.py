@@ -53,11 +53,11 @@ def test_links_vscode_url(monkeypatch):
     monkeypatch.setattr(
         common,
         "get_location",
-        lambda obj: {"filename": "/tmp/m.projdsl", "line": 3, "col": 5},
+        lambda obj: {"filename": "/tmp/m.requirements", "line": 3, "col": 5},
     )
     links = common.Links(style="vscode")
-    assert links.url(object()) == "vscode://file/tmp/m.projdsl:3:5"
-    assert links.label(object(), "UC-01") == "[[vscode://file/tmp/m.projdsl:3:5 UC-01]]"
+    assert links.url(object()) == "vscode://file/tmp/m.requirements:3:5"
+    assert links.label(object(), "UC-01") == "[[vscode://file/tmp/m.requirements:3:5 UC-01]]"
 
 
 def test_links_label_without_url_is_plain_text():

@@ -76,7 +76,7 @@ def build_file(
             rel_parent = path.parent.relative_to(base_dir)
         except ValueError:
             rel_parent = Path()
-        base = out_dir / rel_parent / path.name  # e.g. smarthome.ucdsl -> smarthome.ucdsl.svg
+        base = out_dir / rel_parent / path.name  # e.g. smarthome.usecase -> smarthome.usecase.svg
         if model is None:
             model = load_model(path)
         spec: DSLSpec | None = next(

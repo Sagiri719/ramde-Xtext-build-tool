@@ -1,8 +1,8 @@
 # How to Add a DSL
 
-## 1. Grammar: `02_metamodels/smdsl.tx`
+## 1. Grammar: `02_metamodels/state.tx`
 
-Follow the existing style: root rule with name, optional keyword-led sections, `EString: STRING | ID;`, and the same two comment rules. Keep references to other languages qualified (`reference projdsl as req`) exactly like `ucdsl.tx` does.
+Follow the existing style: root rule with name, optional keyword-led sections, `EString: STRING | ID;`, and the same two comment rules. Keep references to other languages qualified (`reference projdsl as req`) exactly like `usecase.tx` does.
 
 ## 2. Spec module: `src/core/data/smdsl.py`
 
@@ -11,15 +11,15 @@ Export one `SPEC = DSLSpec(...)`. Everything optional except the fields:
 ```python
 SPEC = DSLSpec(
     name="smdsl",
-    pattern="*.smdsl",
-    grammar="smdsl.tx",
+    pattern="*.state",
+    grammar="state.tx",
     root_type="StateMachineModel",
     description="State machine DSL.",
     configure=configure,          # may be a no-op
     renderer=StateMachinesPumlRenderer(),
     output_renderers={"diagram": PlantUMLDiagramRenderer()},
     default_outputs=("diagram",),
-    ocl="smdsl.ocl",              # optional, see 07-ocl-bridge.md
+    ocl="state.ocl",              # optional, see 07-ocl-bridge.md
 )
 ```
 
@@ -30,7 +30,7 @@ DSL has a document-specific output.
 
 Put semantics in `configure(metamodel)` following the established patterns.
 
-For value and cross-object rules, prefer OCL: add `02_metamodels/smdsl.ocl` (package `smdsl`) and set `ocl="smdsl.ocl"`. Keep name uniqueness and reference scoping in Python. See `07-ocl-bridge.md`.
+For value and cross-object rules, prefer OCL: add `02_metamodels/state.ocl` (package `smdsl`) and set `ocl="state.ocl"`. Keep name uniqueness and reference scoping in Python. See `07-ocl-bridge.md`.
 
 ## 3. Renderer: `src/core/data/presentation/statemachines.py`
 
@@ -58,10 +58,10 @@ smdsl_svg = "core.generators:smdsl_svg"
 
 ## 5. Model and verify
 
-Add `03_models/CoffeeMachine.smdsl`, then:
+Add `03_models/CoffeeMachine.state`, then:
 
 ```sh
-textx check 03_models/CoffeeMachine.smdsl
+textx check 03_models/CoffeeMachine.state
 ramde build      # Writes the registered default output(s)
 ```
 

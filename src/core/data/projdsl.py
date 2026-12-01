@@ -88,8 +88,8 @@ def configure(metamodel) -> None:
 
 SPEC = DSLSpec(
     name="projdsl",
-    pattern="*.projdsl",
-    grammar="projdsl.tx",
+    pattern="*.requirements",
+    grammar="requirements.tx",
     root_type="ReqModel",
     description="Requirements DSL (ReqModel / Requirement / Risk).",
     configure=configure,
@@ -100,5 +100,5 @@ SPEC = DSLSpec(
         "srs": RequirementsSpecificationPDFRenderer(),
     },
     default_outputs=("pdf", "srs", "diagram"),
-    ocl="projdsl.ocl",
+    ocl="requirements.ocl",
 )

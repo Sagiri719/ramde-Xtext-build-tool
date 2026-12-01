@@ -43,7 +43,7 @@ def test_legacy_requirement_enums_are_normalized():
 
 
 def test_legacy_requirement_enum_spellings_still_parse(tmp_path):
-    source = tmp_path / "Legacy.projdsl"
+    source = tmp_path / "Legacy.requirements"
     source.write_text(
         'ReqModel Legacy { has { Requirement "FR-01" { '
         'verificationMethod ANALISYS type SUPORTABILITY } } }',
@@ -57,7 +57,7 @@ def test_legacy_requirement_enum_spellings_still_parse(tmp_path):
 
 
 def test_pdf_coverage_counts_status_and_verification():
-    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.projdsl"
+    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.requirements"
     model = build.load_model(source)
     rows = _coverage_rows(model, _styles(), {})
     summary = "\n".join(cell.text for row in rows for cell in row)
@@ -68,7 +68,7 @@ def test_pdf_coverage_counts_status_and_verification():
 
 
 def test_pdf_traceability_includes_state_and_use_case_links():
-    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.projdsl"
+    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.requirements"
     requirements = build.load_model(source)
     requirement = next(item for item in requirements.has if item.name == "FR-01")
     use_case = SimpleNamespace(name="Select beverage", refine=requirement)
@@ -79,9 +79,9 @@ def test_pdf_traceability_includes_state_and_use_case_links():
         satisfies=[requirement],
     )
     related = [
-        (Path("CoffeeMachine.ucdsl"), type("UCModel", (), {"contains": [use_case]})()),
+        (Path("CoffeeMachine.usecase"), type("UCModel", (), {"contains": [use_case]})()),
         (
-            Path("CoffeeMachine.smdsl"),
+            Path("CoffeeMachine.state"),
             type("StateMachineModel", (), {"states": [state], "transitions": [transition]})(),
         ),
     ]
@@ -108,7 +108,7 @@ def test_requirements_diagram_handles_title_without_description():
 
 
 def test_requirements_diagram_uses_requirement_classes_and_refinement_edges():
-    source_path = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.projdsl"
+    source_path = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.requirements"
     model = build.load_model(source_path)
 
     source = RequirementsPumlRenderer().render(model, links=Links("none"))
@@ -124,11 +124,11 @@ def test_standalone_srs_excludes_diagrams(tmp_path, monkeypatch):
     from core import documents, plantuml
     from core.dsl.rendering import RenderRequest
 
-    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.projdsl"
+    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.requirements"
     model = build.load_model(source)
     models = [
         (source.with_suffix(suffix), build.load_model(source.with_suffix(suffix)))
-        for suffix in (".projdsl", ".ucdsl", ".smdsl", ".cmdsl")
+        for suffix in (".requirements", ".usecase", ".state", ".domain")
     ]
 
     def reject_diagram(*args, **kwargs):
@@ -138,7 +138,7 @@ def test_standalone_srs_excludes_diagrams(tmp_path, monkeypatch):
     monkeypatch.setattr(plantuml.render, "render", reject_diagram)
     request = RenderRequest(
         source=source,
-        target_base=tmp_path / "CoffeeMachine.projdsl",
+        target_base=tmp_path / "CoffeeMachine.requirements",
         links="none",
         layout="dot",
         svg=False,
@@ -243,14 +243,14 @@ def test_report_includes_requirement_use_case_and_domain_diagrams(tmp_path, monk
     from core.data.presentation.requirements import RequirementsDiagramRenderer
     from core.dsl.rendering import RenderRequest
 
-    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.projdsl"
+    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.requirements"
     model = build.load_model(source)
     related = tuple(
         (source.with_suffix(suffix), build.load_model(source.with_suffix(suffix)))
-        for suffix in (".ucdsl", ".smdsl", ".cmdsl")
+        for suffix in (".usecase", ".state", ".domain")
     )
     request = RenderRequest(
-        source=source, target_base=tmp_path / "CoffeeMachine.projdsl",
+        source=source, target_base=tmp_path / "CoffeeMachine.requirements",
         links="none", layout="dot", svg=False, png=False, omit_refines=omit_refines,
         related_models=related,
     )
@@ -258,8 +258,8 @@ def test_report_includes_requirement_use_case_and_domain_diagrams(tmp_path, monk
     assert len(expected) == 3
     paths = RequirementsDiagramRenderer().render(model, request)
     assert [path.read_text() for path in paths] == [text for _, text in expected]
-    assert [path.name for path in paths] == ["CoffeeMachine.projdsl.puml"] + [
-        f"CoffeeMachine.projdsl.part-{index}.puml" for index in range(2, len(expected) + 1)
+    assert [path.name for path in paths] == ["CoffeeMachine.requirements.puml"] + [
+        f"CoffeeMachine.requirements.part-{index}.puml" for index in range(2, len(expected) + 1)
     ]
     captured = {}
     monkeypatch.setattr(plantuml.render, "render", lambda source, fmt: source.encode())
@@ -287,7 +287,7 @@ def test_rendered_requirement_views_are_horizontal():
 
     if not (find_dot() and find_java() and find_plantuml_jar()):
         pytest.skip("Rendering layout checks need PlantUML, Java, and Graphviz")
-    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.projdsl"
+    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.requirements"
     model = build.load_model(source)
 
     for title, diagram in RequirementsPumlRenderer().render_parts(model, Links("none")):
@@ -310,17 +310,17 @@ def test_rebuilding_fewer_views_removes_only_obsolete_diagram_parts(tmp_path):
     ]
     model = SimpleNamespace(name="Example", has=requirements, risks=[])
     request = RenderRequest(
-        source=Path("Example.projdsl"), target_base=tmp_path / "Example.projdsl",
+        source=Path("Example.requirements"), target_base=tmp_path / "Example.requirements",
         links="none", layout="dot", svg=False, png=False, omit_refines=False,
     )
     renderer = RequirementsDiagramRenderer()
     assert len(renderer.render(model, request)) == 3
-    (tmp_path / "Example.projdsl.part-2.svg").write_text("<svg/>")
-    (tmp_path / "Example.projdsl.part-3.png").write_bytes(b"old image")
+    (tmp_path / "Example.requirements.part-2.svg").write_text("<svg/>")
+    (tmp_path / "Example.requirements.part-3.png").write_bytes(b"old image")
     unrelated = [
-        tmp_path / "Other.projdsl.part-3.puml",
-        tmp_path / "Example.projdsl.part-notes.puml",
-        tmp_path / "Example.projdsl.part-3.txt",
+        tmp_path / "Other.requirements.part-3.puml",
+        tmp_path / "Example.requirements.part-notes.puml",
+        tmp_path / "Example.requirements.part-3.txt",
     ]
     for path in unrelated:
         path.write_text("Keep this file")
@@ -328,8 +328,8 @@ def test_rebuilding_fewer_views_removes_only_obsolete_diagram_parts(tmp_path):
 
     paths = renderer.render(model, request)
 
-    assert paths == (tmp_path / "Example.projdsl.puml",)
-    assert not list(tmp_path.glob("Example.projdsl.part-[23].puml"))
-    assert not (tmp_path / "Example.projdsl.part-2.svg").exists()
-    assert not (tmp_path / "Example.projdsl.part-3.png").exists()
+    assert paths == (tmp_path / "Example.requirements.puml",)
+    assert not list(tmp_path.glob("Example.requirements.part-[23].puml"))
+    assert not (tmp_path / "Example.requirements.part-2.svg").exists()
+    assert not (tmp_path / "Example.requirements.part-3.png").exists()
     assert all(path.read_text() == "Keep this file" for path in unrelated)

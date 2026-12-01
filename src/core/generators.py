@@ -1,7 +1,7 @@
 """textX generator entry points generated from the DSL registry.
 
-    textx generate 04_models/smarthome.ucdsl --target plantuml
-    textx generate 04_models/smarthome.ucdsl --target svg --links vscode -o out/
+    textx generate 04_models/smarthome.usecase --target plantuml
+    textx generate 04_models/smarthome.usecase --target svg --links vscode -o out/
     textx list-generators
 
 Without ``-o`` the output goes to ``02_documentation/generated`` (not next to the model).

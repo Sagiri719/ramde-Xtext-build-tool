@@ -20,8 +20,8 @@ def test_generate_standalone_coffee_simulator(tmp_path):
     project = Path(__file__).resolve().parents[1]
     target = tmp_path / "nested" / "coffee_machine.py"
     result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.smdsl"),
-        "--domain", str(project / "03_models/CoffeeMachine.cmdsl"),
+        "generate", str(project / "03_models/CoffeeMachine.state"),
+        "--domain", str(project / "03_models/CoffeeMachine.domain"),
         "--out", str(target), "--no-ocl",
     ])
     assert result.exit_code == 0, result.output
@@ -52,7 +52,7 @@ def test_generate_standalone_coffee_simulator(tmp_path):
 def test_generate_state_only_and_error_path():
     project = Path(__file__).resolve().parents[1]
     namespace = {"__name__": "generated_test"}
-    exec(generate_python(build_mod.load_model(project / "03_models/CoffeeMachine.smdsl")), namespace)
+    exec(generate_python(build_mod.load_model(project / "03_models/CoffeeMachine.state")), namespace)
     simulator = namespace["Simulator"]()
     assert simulator.step(2) == "Error"
     assert simulator.step(1) == "Idle"
@@ -63,7 +63,7 @@ def test_generate_rejects_wrong_model_without_writing(tmp_path):
     project = Path(__file__).resolve().parents[1]
     target = tmp_path / "coffee_machine.py"
     result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.cmdsl"), "--out", str(target),
+        "generate", str(project / "03_models/CoffeeMachine.domain"), "--out", str(target),
     ])
     assert result.exit_code != 0
     assert "Expected a StateMachineModel" in result.output
@@ -83,8 +83,8 @@ def test_generate_blocks_ocl_violations(tmp_path, monkeypatch):
     monkeypatch.setattr(ocl, "available", lambda: True)
     monkeypatch.setattr(ocl, "validate", lambda *args: [Violation()])
     result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.smdsl"),
-        "--domain", str(project / "03_models/CoffeeMachine.cmdsl"),
+        "generate", str(project / "03_models/CoffeeMachine.state"),
+        "--domain", str(project / "03_models/CoffeeMachine.domain"),
         "--out", str(target),
     ])
     assert result.exit_code != 0
@@ -97,7 +97,7 @@ def test_generate_web_embeds_model_safely(tmp_path):
     import re
 
     project = Path(__file__).resolve().parents[1]
-    state = build_mod.load_model(project / "03_models/CoffeeMachine.smdsl")
+    state = build_mod.load_model(project / "03_models/CoffeeMachine.state")
     state.name = "</script><script>alert('model')</script>"
     html = generate_source(state, target="web")
     embedded = re.search(r'<script id="model-data" type="application/json">(.*?)</script>', html, re.S)
@@ -108,8 +108,8 @@ def test_generate_web_embeds_model_safely(tmp_path):
     assert state.name not in html
     target = tmp_path / "coffee.html"
     result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.smdsl"),
-        "--domain", str(project / "03_models/CoffeeMachine.cmdsl"),
+        "generate", str(project / "03_models/CoffeeMachine.state"),
+        "--domain", str(project / "03_models/CoffeeMachine.domain"),
         "--out", str(target), "--no-ocl",
     ])
     assert result.exit_code == 0, result.output
@@ -121,7 +121,7 @@ def test_generate_all_default_outputs(tmp_path, monkeypatch):
     project = Path(__file__).resolve().parents[1]
     runner = CliRunner()
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(main, ["generate", str(project / "03_models/CoffeeMachine.smdsl")])
+    result = runner.invoke(main, ["generate", str(project / "03_models/CoffeeMachine.state")])
     assert result.exit_code == 0, result.output
     assert Path("generated/coffee_machine.py").is_file()
     assert Path("generated/coffee_machine.html").is_file()
@@ -145,7 +145,7 @@ def test_build_renders_requirement_pdf_and_diagram(tmp_path, monkeypatch):
     from core.plantuml import render as plantuml_render
 
     project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.projdsl"
+    source = project / "03_models/CoffeeMachine.requirements"
     output = tmp_path / "generated"
     monkeypatch.setattr(plantuml_render, "render", lambda source, fmt: _one_pixel_png())
     result = CliRunner().invoke(main, [
@@ -158,11 +158,11 @@ def test_build_renders_requirement_pdf_and_diagram(tmp_path, monkeypatch):
     assert pdf.is_file()
     assert pdf.read_bytes().startswith(b"%PDF-")
     assert b"/Subtype /Image" in pdf.read_bytes()
-    assert (output / "CoffeeMachine.projdsl.puml").is_file()
-    assert (output / "CoffeeMachine.projdsl.part-2.puml").is_file()
-    assert (output / "CoffeeMachine.projdsl.part-3.puml").is_file()
+    assert (output / "CoffeeMachine.requirements.puml").is_file()
+    assert (output / "CoffeeMachine.requirements.part-2.puml").is_file()
+    assert (output / "CoffeeMachine.requirements.part-3.puml").is_file()
     assert "CoffeeMachine.pdf" in result.output
-    assert "CoffeeMachine.projdsl.puml" in result.output
+    assert "CoffeeMachine.requirements.puml" in result.output
     assert not list(output.rglob("*.svg"))
 
 
@@ -170,7 +170,7 @@ def test_build_can_select_pdf_without_standalone_diagram(tmp_path, monkeypatch):
     from core.plantuml import render as plantuml_render
 
     project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.projdsl"
+    source = project / "03_models/CoffeeMachine.requirements"
     output = tmp_path / "pdf-only"
     monkeypatch.setattr(plantuml_render, "render", lambda source, fmt: _one_pixel_png())
     result = CliRunner().invoke(main, [
@@ -186,7 +186,7 @@ def test_build_can_select_standalone_srs_pdf(tmp_path, monkeypatch):
     from core.plantuml import render as plantuml_render
 
     project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.projdsl"
+    source = project / "03_models/CoffeeMachine.requirements"
     output = tmp_path / "srs"
     def reject_plantuml(*args, **kwargs):
         pytest.fail("SRS-only builds must not require PlantUML")
@@ -204,7 +204,7 @@ def test_build_can_select_standalone_srs_pdf(tmp_path, monkeypatch):
 
 def test_build_can_select_interactive_state_machine_output(tmp_path):
     project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.smdsl"
+    source = project / "03_models/CoffeeMachine.state"
     output = tmp_path / "generated"
     result = CliRunner().invoke(main, [
         "build", str(source), "--out", str(output), "--no-ocl", "--output", "web",
@@ -231,16 +231,33 @@ def test_result_ok_property():
 
 
 def test_discover_expands_directories_recursively(tmp_path):
-    a = _touch(tmp_path / "a.projdsl")
-    b = _touch(tmp_path / "sub" / "b.ucdsl")
+    a = _touch(tmp_path / "a.requirements")
+    b = _touch(tmp_path / "sub" / "b.usecase")
+    _touch(tmp_path / "old.ucdsl")
     _touch(tmp_path / "ignore.txt")
     _touch(tmp_path / "sub" / "ignore.md")
     found = build_mod.discover([tmp_path])
     assert found == sorted([a.resolve(), b.resolve()])
 
 
+def test_build_accepts_an_input_folder(tmp_path):
+    project = Path(__file__).resolve().parents[1]
+    input_dir = tmp_path / "models"
+    input_dir.mkdir()
+    source = project / "03_models/CoffeeMachine.domain"
+    (input_dir / source.name).write_text(source.read_text())
+    output = tmp_path / "output"
+
+    result = CliRunner().invoke(main, [
+        "build", str(input_dir), "--out", str(output), "--no-ocl", "--no-svg",
+    ])
+
+    assert result.exit_code == 0, result.output
+    assert (output / "CoffeeMachine.domain.puml").is_file()
+
+
 def test_discover_accepts_single_files(tmp_path):
-    a = _touch(tmp_path / "a.projdsl")
+    a = _touch(tmp_path / "a.requirements")
     assert build_mod.discover([a]) == [a.resolve()]
 
 
@@ -250,7 +267,7 @@ def test_discover_rejects_missing_paths(tmp_path):
 
 
 def test_discover_deduplicates(tmp_path):
-    a = _touch(tmp_path / "a.projdsl")
+    a = _touch(tmp_path / "a.requirements")
     assert build_mod.discover([tmp_path, a]) == [a.resolve()]
 
 
@@ -264,7 +281,7 @@ def test_write_diagram_writes_requested_formats(tmp_path, monkeypatch):
     monkeypatch.setattr(plantuml_output, "to_plantuml", lambda m, l, lay, **kw: "@startuml\nX\n@enduml")
     monkeypatch.setattr(plantuml_output, "render_svg", lambda src: "<svg/>")
     monkeypatch.setattr(plantuml_output, "render", lambda src, fmt: b"PNG")
-    base = tmp_path / "out" / "model.ucdsl"
+    base = tmp_path / "out" / "model.usecase"
     puml, svg, png = build_mod.write_diagram(
         object(), base, links="none", layout="dot", puml=True, svg=True, png=True
     )
@@ -275,14 +292,14 @@ def test_write_diagram_writes_requested_formats(tmp_path, monkeypatch):
 
 def test_write_diagram_can_skip_puml(tmp_path, monkeypatch):
     monkeypatch.setattr(plantuml_output, "to_plantuml", lambda m, l, lay, **kw: "src")
-    base = tmp_path / "model.projdsl"
+    base = tmp_path / "model.requirements"
     puml, svg, png = build_mod.write_diagram(object(), base, puml=False)
     assert puml is None and svg is None and png is None
     assert not Path(f"{base}.puml").exists()
 
 
 def test_build_file_preserves_relative_folder(tmp_path, monkeypatch):
-    src = _touch(tmp_path / "models" / "sub" / "m.ucdsl")
+    src = _touch(tmp_path / "models" / "sub" / "m.usecase")
     captured = {}
 
     model = type("UCModel", (), {})()
@@ -299,11 +316,11 @@ def test_build_file_preserves_relative_folder(tmp_path, monkeypatch):
         ocl_check=False,
     )
     assert result.ok
-    assert captured["base"] == out / "sub" / "m.ucdsl"
+    assert captured["base"] == out / "sub" / "m.usecase"
 
 
 def test_build_file_captures_errors_and_continues(tmp_path, monkeypatch):
-    src = _touch(tmp_path / "m.ucdsl")
+    src = _touch(tmp_path / "m.usecase")
     model = type("UCModel", (), {})()
     monkeypatch.setattr(build_mod, "load_model", lambda p: model)
     monkeypatch.setattr(
@@ -320,7 +337,7 @@ def test_build_file_captures_errors_and_continues(tmp_path, monkeypatch):
 
 def test_build_file_falls_back_to_file_parent(tmp_path, monkeypatch):
     # A file outside every input directory lands directly under out_dir.
-    src = _touch(tmp_path / "loose" / "m.ucdsl")
+    src = _touch(tmp_path / "loose" / "m.usecase")
     model = type("UCModel", (), {})()
     monkeypatch.setattr(build_mod, "load_model", lambda p: model)
     monkeypatch.setattr(
@@ -333,4 +350,4 @@ def test_build_file_falls_back_to_file_parent(tmp_path, monkeypatch):
         outputs=("diagram",), ocl_check=False,
     )
     assert result.ok
-    assert result.puml == tmp_path / "out" / "m.ucdsl.puml"
+    assert result.puml == tmp_path / "out" / "m.usecase.puml"

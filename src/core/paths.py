@@ -44,7 +44,7 @@ def generated_dir() -> Path:
 
 
 def workspace_files(model_file: str | os.PathLike | None, pattern: str) -> list[Path]:
-    """Files matching ``pattern`` (e.g. ``"*.projdsl"``) that ``model_file`` may refer to.
+    """Files matching ``pattern`` (e.g. ``"*.requirements"``) that ``model_file`` may refer to.
 
     This plays the role of the Eclipse workspace / Xtext global index:
 

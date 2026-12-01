@@ -20,7 +20,7 @@ def metamodel():
 
 @pytest.fixture(scope="module")
 def sample(metamodel):
-    return metamodel.model_from_file(str(paths.models_dir() / "CoffeeMachine.cmdsl"))
+    return metamodel.model_from_file(str(paths.models_dir() / "CoffeeMachine.domain"))
 
 
 def test_schema_describes_inheritance_and_references(metamodel):
@@ -54,9 +54,9 @@ def test_valid_model_has_no_violations(metamodel, sample):
 
 @needs_bridge
 def test_invalid_cutoff_is_reported(metamodel, tmp_path):
-    text = (paths.models_dir() / "CoffeeMachine.cmdsl").read_text().replace(
+    text = (paths.models_dir() / "CoffeeMachine.domain").read_text().replace(
         "tripTemperatureC 105", "tripTemperatureC 120")
-    path = tmp_path / "Bad.cmdsl"
+    path = tmp_path / "Bad.domain"
     path.write_text(text)
     violations = validate(metamodel.model_from_file(str(path)), metamodel, SPEC)
     assert [v.constraint for v in violations] == ["TripBelowBoilerMax"]
@@ -73,8 +73,8 @@ def test_invalid_cutoff_is_reported(metamodel, tmp_path):
     ],
 )
 def test_cmdsl_invariants(metamodel, tmp_path, old, new, constraint):
-    text = (paths.models_dir() / "CoffeeMachine.cmdsl").read_text().replace(old, new, 1)
-    path = tmp_path / "Bad.cmdsl"
+    text = (paths.models_dir() / "CoffeeMachine.domain").read_text().replace(old, new, 1)
+    path = tmp_path / "Bad.domain"
     path.write_text(text)
     violations = validate(metamodel.model_from_file(str(path)), metamodel, SPEC)
     assert constraint in {v.constraint for v in violations}
@@ -88,7 +88,7 @@ def test_derived_values_are_computed(metamodel, sample):
 
 
 @needs_bridge
-@pytest.mark.parametrize("name", ["CoffeeMachine.ucdsl", "CoffeeMachine.projdsl", "CoffeeMachine.smdsl"])
+@pytest.mark.parametrize("name", ["CoffeeMachine.usecase", "CoffeeMachine.requirements", "CoffeeMachine.state"])
 def test_other_dsl_samples_satisfy_their_constraints(name):
     from core.build import load_model
     from core.dsl.registry import dsl_for_model

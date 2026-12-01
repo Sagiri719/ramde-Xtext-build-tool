@@ -48,12 +48,12 @@ def configure(metamodel):
 
 SPEC = DSLSpec(
     name="cmdsl",
-    pattern="*.cmdsl",
-    grammar="cmdsl.tx",
+    pattern="*.domain",
+    grammar="domain.tx",
     root_type="CoffeeMachineModel",
     description="Coffee-machine domain DSL (parts, sensors, connections, and recipes).",
     configure=configure,
     renderer=CoffeeMachinesPumlRenderer(),
     output_renderers={"diagram": PlantUMLDiagramRenderer()},
-    ocl="cmdsl.ocl",
+    ocl="domain.ocl",
 )

@@ -8,7 +8,7 @@ from core.plantuml.common import Links
 
 
 def test_extended_state_machine_diagram_renders_behaviors_and_traceability():
-    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.smdsl"
+    source = Path(__file__).resolve().parents[1] / "03_models/CoffeeMachine.state"
     model = build.load_model(source)
 
     diagram = smdsl.SPEC.renderer.render(model, links=Links("none"))
@@ -24,7 +24,7 @@ def test_extended_state_machine_diagram_renders_behaviors_and_traceability():
 
 
 def test_legacy_state_machine_syntax_remains_valid(tmp_path):
-    source = tmp_path / "Legacy.smdsl"
+    source = tmp_path / "Legacy.state"
     source.write_text(
         'StateMachineModel Legacy { initial Idle states { State Idle, State Brewing } '
         'transitions { Idle -> Brewing label "start" } }',

@@ -61,7 +61,7 @@ sequenceDiagram
     participant W as paths.workspace_files
     participant L as _load_projdsl (cached)
     T->>S: resolve UseCase.refine "AutomaticCoffeeMachine.FR-04"
-    S->>W: '*.projdsl' files for this model
+    S->>W: '*.requirements' files for this model
     loop each candidate file
         S->>L: metamodel_for_language('projdsl').model_from_file()
         L-->>S: ReqModel (mtime+size cache)

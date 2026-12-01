@@ -4,8 +4,8 @@
 
 ```mermaid
 flowchart LR
-    SM[CoffeeMachine.smdsl] --> TX[textX model loading]
-    CM[CoffeeMachine.cmdsl] --> TX
+    SM[CoffeeMachine.state] --> TX[textX model loading]
+    CM[CoffeeMachine.domain] --> TX
     TX --> V[Python validation and optional OCL]
     V --> DATA[Serializable model projection]
     DATA --> J[Jinja simulator.py.j2]
@@ -18,23 +18,23 @@ flowchart LR
 
 ## Source Models
 
-The [state model](../../03_models/CoffeeMachine.smdsl) defines self-test,
+The [state model](../../03_models/CoffeeMachine.state) defines self-test,
 beverage selection, resource checks, grinding, heating, brewing, dispensing,
 cleaning, cancellation, and fault recovery
 
-![Coffee-machine state model](../generated/codegen/CoffeeMachine.smdsl.svg)
+![Coffee-machine state model](../generated/codegen/CoffeeMachine.state.svg)
 
-The [domain model](../../03_models/CoffeeMachine.cmdsl) supplies the machine name,
+The [domain model](../../03_models/CoffeeMachine.domain) supplies the machine name,
 component names and types, recipes, and settings.
 
-![Coffee-machine domain model](../generated/codegen/CoffeeMachine.cmdsl.svg)
+![Coffee-machine domain model](../generated/codegen/CoffeeMachine.domain.svg)
 
 ## Metamodel
 
 The following diagram is a focused projection of the
-[state grammar](../../02_metamodels/smdsl.tx) and
-[domain grammar](../../02_metamodels/cmdsl.tx), with representative invariants from
-[the domain OCL file](../../02_metamodels/cmdsl.ocl)
+[state grammar](../../02_metamodels/state.tx) and
+[domain grammar](../../02_metamodels/domain.tx), with representative invariants from
+[the domain OCL file](../../02_metamodels/domain.ocl)
 
 ![Generation metamodel and constraint examples](../generated/codegen/metamodel.svg)
 
@@ -43,7 +43,7 @@ Before generating with a domain model, `ramde generate` invokes the existing OCL
 ## Run and Regenerate
 
 ```sh
-ramde generate 03_models/CoffeeMachine.smdsl --domain 03_models/CoffeeMachine.cmdsl
+ramde generate 03_models/CoffeeMachine.state --domain 03_models/CoffeeMachine.domain
 python3 generated/coffee_machine.py
 ```
 
@@ -66,5 +66,5 @@ quit
 ```
 
 ```sh
-ramde generate 03_models/CoffeeMachine.smdsl --out generated/state_only.py
+ramde generate 03_models/CoffeeMachine.state --out generated/state_only.py
 ```
