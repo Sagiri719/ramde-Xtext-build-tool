@@ -11,7 +11,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-BEV"
         {
             title "Beverage Preparation"
-            description "End-to-end capability to select, verify, grind, heat, pump and customize a beverage."
+            THE SYSTEM SHALL "provide end-to-end beverage selection, verification, grinding, heating, pumping and customization.";
             status DRAFT
             priority CRITICAL
             verificationMethod DEMONSTRATION
@@ -23,7 +23,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-SAF"
         {
             title "Safety and Fault Handling"
-            description "Monitoring, error states, recovery and hardware safety constraints."
+            THE SYSTEM SHALL "provide monitoring, error states, recovery and hardware safety controls.";
             status REVIEW
             priority CRITICAL
             verificationMethod TEST
@@ -35,7 +35,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-MNT"
         {
             title "Maintenance"
-            description "Cup counting, cleaning prompt and blocking, cleaning cycle."
+            THE SYSTEM SHALL "provide cup counting, cleaning prompts, blocking and a cleaning cycle.";
             status APPROVED
             priority HIGH
             verificationMethod TEST
@@ -48,7 +48,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-01"
         {
             title "Beverage Selection"
-            description "The system shall allow the user to select from the available beverage types (e.g. Espresso, Americano, Hot Water)."
+            THE SYSTEM SHALL "allow the user to select from the available beverage types (e.g. Espresso, Americano, Hot Water).";
             status REVIEW
             priority HIGH
             verificationMethod DEMONSTRATION
@@ -59,7 +59,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-02"
         {
             title "Resource Verification"
-            description "Before initiating a brewing cycle, the system shall verify that sufficient water, coffee beans (not required for Hot Water) and drip tray capacity are available, and that the service door and bean container lid are closed."
+            WHEN "a brewing cycle is requested", THE SYSTEM SHALL "verify that sufficient water, coffee beans (not required for Hot Water) and drip tray capacity are available, and that the service door and bean container lid are closed before initiating the cycle.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -70,7 +70,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-03"
         {
             title "Grinding Execution"
-            description "The system shall activate the grinder for the duration specified by the selected beverage recipe."
+            THE SYSTEM SHALL "activate the grinder for the duration specified by the selected beverage recipe.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -81,7 +81,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-04"
         {
             title "Heating Execution"
-            description "The system shall heat water to the recipe target temperature (default range 90-95 degC) before dispensing."
+            THE SYSTEM SHALL "heat water to the recipe target temperature (default range 90-95 degC) before dispensing.";
             status APPROVED
             priority HIGH
             verificationMethod TEST
@@ -93,7 +93,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-05"
         {
             title "Pumping and Dispensing"
-            description "The system shall operate the water pump to dispense the recipe water volume through the brewing chamber into the cup."
+            THE SYSTEM SHALL "operate the water pump to dispense the recipe water volume through the brewing chamber into the cup.";
             status APPROVED
             priority HIGH
             verificationMethod TEST
@@ -104,7 +104,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-06"
         {
             title "Recipe Customization"
-            description "The system shall allow setting custom recipe parameters (water volume in mL, bean weight in g, target temperature in degC). Values outside the configured safe limits shall be rejected."
+            THE SYSTEM SHALL "allow setting custom recipe parameters (water volume in mL, bean weight in g, target temperature in degC) and reject values outside the configured safe limits.";
             status APPROVED
             priority MEDIUM
             verificationMethod TEST
@@ -117,7 +117,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-11"
         {
             title "Cancel Beverage"
-            description "The system shall allow the user to cancel a beverage in progress, stopping grinder, heater and pump and returning to Idle."
+            THE SYSTEM SHALL "allow the user to cancel a beverage in progress, stopping grinder, heater and pump and returning to Idle.";
             status APPROVED
             priority MEDIUM
             verificationMethod DEMONSTRATION
@@ -128,7 +128,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-14"
         {
             title "Cup Presence Detection"
-            description "The system shall not start dispensing when no cup is detected under the outlet."
+            WHILE "no cup is detected under the outlet", THE SYSTEM SHALL "not start dispensing.";
             status APPROVED
             priority LOW
             verificationMethod TEST
@@ -141,7 +141,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-07"
         {
             title "Resource Level Monitoring"
-            description "The system shall continuously monitor water level, bean container level, drip tray fill level, boiler temperature, and service door / bean lid state."
+            THE SYSTEM SHALL "continuously monitor water level, bean container level, drip tray fill level, boiler temperature, and service door / bean lid state.";
             status APPROVED
             priority CRITICAL
             verificationMethod TEST
@@ -152,7 +152,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-08"
         {
             title "Error Handling"
-            description "At any time, including during a brewing cycle, the system shall halt brewing and enter the Error state if water is empty, beans are empty, or the drip tray is full, and shall display the cause."
+            IF "water is empty, beans are empty, or the drip tray is full" THEN THE SYSTEM SHALL "halt brewing and enter the Error state at any time, including during a brewing cycle, and display the cause.";
             status APPROVED
             priority CRITICAL
             verificationMethod TEST
@@ -164,7 +164,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-12"
         {
             title "Error Recovery"
-            description "The system shall leave the Error state and return to Idle only after the error cause has been resolved and acknowledged by the user."
+            THE SYSTEM SHALL "leave the Error state and return to Idle only after the error cause has been resolved and acknowledged by the user.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -175,7 +175,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-13"
         {
             title "Sensor Fault Detection"
-            description "The system shall detect implausible or missing sensor readings (water, temperature, tray, door/lid) and enter the Error state."
+            THE SYSTEM SHALL "detect implausible or missing sensor readings (water, temperature, tray, door/lid) and enter the Error state.";
             status REVIEW
             priority HIGH
             verificationMethod TEST
@@ -187,7 +187,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-01"
         {
             title "Safe Heating"
-            description "The boiler heater must never be turned ON if the water level sensor indicates EMPTY."
+            WHILE "the water level sensor indicates EMPTY", THE SYSTEM SHALL "keep the boiler heater OFF.";
             status DRAFT
             priority CRITICAL
             verificationMethod TEST
@@ -199,7 +199,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-02"
         {
             title "Grinder Safety"
-            description "The grinder motor must never run if the service door or the bean container lid is open."
+            WHILE "the service door or the bean container lid is open", THE SYSTEM SHALL "keep the grinder motor stopped.";
             status DRAFT
             priority CRITICAL
             verificationMethod TEST
@@ -211,7 +211,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-03"
         {
             title "Temperature Bound"
-            description "For coffee beverages, water dispensing shall only occur when the measured water temperature is between 90 degC and 95 degC. Bounds for Hot Water to be defined."
+            THE SYSTEM SHALL "dispense water for coffee beverages only when the measured water temperature is between 90 degC and 95 degC; bounds for Hot Water are to be defined.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -223,7 +223,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-04"
         {
             title "Drip Tray Overflow Prevention"
-            description "The brewing cycle cannot start if the drip tray level is FULL."
+            WHILE "the drip tray level is FULL", THE SYSTEM SHALL "prevent the brewing cycle from starting.";
             status REVIEW
             priority HIGH
             verificationMethod TEST
@@ -235,7 +235,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-06"
         {
             title "Over-Temperature Cutoff"
-            description "The boiler heater shall be switched OFF when the measured temperature exceeds the maximum safe temperature (value TBD, hardware dependent)."
+            WHEN "the measured temperature exceeds the maximum safe temperature (value TBD, hardware dependent)", THE SYSTEM SHALL "switch the boiler heater OFF.";
             status DRAFT
             priority CRITICAL
             verificationMethod TEST
@@ -247,7 +247,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-07"
         {
             title "Pump Dry-Run Protection"
-            description "The water pump must never run if the water level sensor indicates EMPTY."
+            WHILE "the water level sensor indicates EMPTY", THE SYSTEM SHALL "keep the water pump stopped.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -259,7 +259,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-08"
         {
             title "Safe State on Power Restoration"
-            description "After a power loss, all actuators shall remain OFF and the system shall perform a sensor check before returning to Idle."
+            WHEN "power is restored after a power loss", THE SYSTEM SHALL "keep all actuators OFF and perform a sensor check before returning to Idle.";
             status APPROVED
             priority HIGH
             verificationMethod DEMONSTRATION
@@ -272,7 +272,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-09"
         {
             title "Cleaning Cycle"
-            description "After a configured number of cups the system shall prompt the user for a cleaning cycle (hot water rinse through the brewing chamber for a configured duration) and reset servedCupCount on completion."
+            WHEN "the configured number of cups has been served", THE SYSTEM SHALL "prompt the user for a cleaning cycle (hot water rinse through the brewing chamber for a configured duration) and reset servedCupCount on completion.";
             status APPROVED
             priority HIGH
             verificationMethod TEST
@@ -284,7 +284,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "FR-10"
         {
             title "Cup Counting"
-            description "The system shall increment servedCupCount after each successfully completed beverage."
+            WHEN "a beverage is successfully completed", THE SYSTEM SHALL "increment servedCupCount.";
             status APPROVED
             priority MEDIUM
             verificationMethod TEST
@@ -295,7 +295,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "C-05"
         {
             title "Maintenance Threshold"
-            description "If servedCupCount >= maxCupsBeforeCleaning, the machine shall block new beverage requests until a CleaningCycle is completed."
+            IF "servedCupCount >= maxCupsBeforeCleaning" THEN THE SYSTEM SHALL "block new beverage requests until a CleaningCycle is completed.";
             status APPROVED
             priority HIGH
             verificationMethod TEST
@@ -308,7 +308,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "NFR-01"
         {
             title "Error Visibility"
-            description "The user interface shall display a message identifying the cause of any Error state (e.g. 'Refill Water')."
+            THE SYSTEM SHALL "display a message identifying the cause of any Error state (e.g. 'Refill Water') in the user interface.";
             status APPROVED
             priority MEDIUM
             verificationMethod DEMONSTRATION
@@ -319,7 +319,7 @@ ReqModel AutomaticCoffeeMachine
         Requirement "NFR-02"
         {
             title "Configurability"
-            description "Recipes, safe parameter limits, cup threshold and rinse duration shall be configurable parameters, not hard-coded values."
+            THE SYSTEM SHALL "make recipes, safe parameter limits, cup threshold and rinse duration configurable parameters, not hard-coded values.";
             status REVIEW
             priority MEDIUM
             verificationMethod INSPECTION

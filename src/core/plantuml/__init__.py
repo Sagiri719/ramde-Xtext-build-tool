@@ -20,4 +20,7 @@ def to_plantuml(model, links: Links | None = None, layout: str = "dot", omit_ref
     """PlantUML source for a model, chosen by its registered DSL."""
     from ..dsl import dsl_for_model
 
-    return dsl_for_model(model).renderer.render(model, links, layout, omit_refines=omit_refines)
+    spec = dsl_for_model(model)
+    if spec.renderer is None:
+        raise ValueError(f"DSL {spec.name!r} does not support PlantUML diagrams")
+    return spec.renderer.render(model, links, layout, omit_refines=omit_refines)

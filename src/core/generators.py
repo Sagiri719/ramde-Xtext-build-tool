@@ -53,5 +53,6 @@ def _generator_entry_point(spec, target):
 
 
 for _spec in DSL_REGISTRY.values():
-    for _target in ("plantuml", "svg"):
-        globals()[f"{_spec.name}_{_target}"] = _generator_entry_point(_spec, _target)
+    if _spec.renderer is not None:
+        for _target in ("plantuml", "svg"):
+            globals()[f"{_spec.name}_{_target}"] = _generator_entry_point(_spec, _target)

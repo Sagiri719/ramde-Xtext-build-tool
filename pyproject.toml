@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ramde"
 version = "0.1.0"
-description = "Requirements, use-case, state-machine, and coffee-machine domain DSLs with PlantUML diagram generators"
+description = "Requirements, use-case, state-machine, coffee-machine domain, and REST API DSLs"
 requires-python = ">=3.9"
 dependencies = [
     "textx>=4.0",
@@ -25,6 +25,7 @@ cmdsl = "core.languages:cmdsl"
 projdsl = "core.languages:projdsl"
 ucdsl = "core.languages:ucdsl"
 smdsl = "core.languages:smdsl"
+rest = "core.languages:rest"
 
 [project.entry-points.textx_generators]
 cmdsl_plantuml = "core.generators:cmdsl_plantuml"

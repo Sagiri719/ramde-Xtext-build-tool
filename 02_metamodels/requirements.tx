@@ -17,7 +17,10 @@ Requirement:
     'Requirement' name=EString
     '{'
         ('title' title=EString)?
-        ('description' description=EString)?
+        (hasFeature?='WHERE' feature=STRING ',')?
+        (hasState?='WHILE' state=STRING ',')?
+        ((hasEvent?='WHEN' event=STRING ',') | (hasCondition?='IF' condition=STRING 'THEN'))?
+        'THE' 'SYSTEM' 'SHALL' description=STRING ';'
         ('status' status=RequirementStatus)?
         ('priority' priority=RequirementPriority)?
         ('verificationMethod' verificationMethod=VerificationMethod)?

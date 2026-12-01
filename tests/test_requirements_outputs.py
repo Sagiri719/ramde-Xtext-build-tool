@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from textx.exceptions import TextXSemanticError
+from textx.exceptions import TextXError, TextXSemanticError
 
 from core import build
 from core.data import projdsl
@@ -45,7 +45,7 @@ def test_legacy_requirement_enums_are_normalized():
 def test_legacy_requirement_enum_spellings_still_parse(tmp_path):
     source = tmp_path / "Legacy.requirements"
     source.write_text(
-        'ReqModel Legacy { has { Requirement "FR-01" { '
+        'ReqModel Legacy { has { Requirement "FR-01" { THE SYSTEM SHALL "respond"; '
         'verificationMethod ANALISYS type SUPORTABILITY } } }',
         encoding="utf-8",
     )
@@ -54,6 +54,70 @@ def test_legacy_requirement_enum_spellings_still_parse(tmp_path):
 
     assert requirement.verificationMethod == "ANALYSIS"
     assert requirement.type == "SUPPORTABILITY"
+
+
+@pytest.mark.parametrize(
+    "statement, expected",
+    [
+        ('THE SYSTEM SHALL "save the record";', "THE SYSTEM SHALL save the record"),
+        (
+            'WHEN "a card identifier is submitted", THE SYSTEM SHALL "authenticate the user";',
+            "WHEN a card identifier is submitted, THE SYSTEM SHALL authenticate the user",
+        ),
+        ('WHILE "the door is open", THE SYSTEM SHALL "stop the motor";',
+         "WHILE the door is open, THE SYSTEM SHALL stop the motor"),
+        ('WHERE "remote access is enabled", THE SYSTEM SHALL "accept remote requests";',
+         "WHERE remote access is enabled, THE SYSTEM SHALL accept remote requests"),
+        ('IF "the sensor fails" THEN THE SYSTEM SHALL "report an error";',
+         "IF the sensor fails THEN THE SYSTEM SHALL report an error"),
+        (
+            'WHERE "the feature is enabled", WHILE "the door is open", '
+            'WHEN "a request arrives", THE SYSTEM SHALL "reject it";',
+            "WHERE the feature is enabled, WHILE the door is open, "
+            "WHEN a request arrives, THE SYSTEM SHALL reject it",
+        ),
+    ],
+)
+def test_ears_statements_parse_and_preserve_requirement_fields(tmp_path, statement, expected):
+    source = tmp_path / "example.requirements"
+    source.write_text(
+        'ReqModel Example { has { Requirement "REQ_LOGIN_VALID" { '
+        f'title "Login" {statement} status APPROVED priority HIGH '
+        'verificationMethod TEST type FUNCTIONALITY author "Author" risk MEDIUM '
+        '} } }',
+        encoding="utf-8",
+    )
+
+    model = build.load_model(source)
+    requirement = model.has[0]
+    assert requirement.description == expected
+    assert (requirement.title, requirement.status, requirement.priority) == ("Login", "APPROVED", "HIGH")
+    assert (requirement.verificationMethod, requirement.type, requirement.author, requirement.risk) == (
+        "TEST", "FUNCTIONALITY", "Author", "MEDIUM"
+    )
+    diagram = RequirementsPumlRenderer().render(model, links=Links("none"))
+    assert expected in diagram.replace("\\n", " ")
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "",
+        'description "free-form text"',
+        'WHEN "an event" THE SYSTEM SHALL "respond";',
+        'WHEN "an event", THE SYSTEM SHOULD "respond";',
+        'IF "a fault" THE SYSTEM SHALL "respond";',
+        'THE SYSTEM SHALL "respond"',
+        'WHEN "", THE SYSTEM SHALL "respond";',
+        'THE SYSTEM SHALL "   ";',
+    ],
+)
+def test_invalid_ears_statements_are_rejected(tmp_path, statement):
+    source = tmp_path / "invalid.requirements"
+    source.write_text(f'ReqModel Example {{ has {{ Requirement "REQ-1" {{ {statement} }} }} }}')
+
+    with pytest.raises(TextXError):
+        build.load_model(source)
 
 
 def test_pdf_coverage_counts_status_and_verification():

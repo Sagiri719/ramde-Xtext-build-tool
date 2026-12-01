@@ -29,6 +29,27 @@ def apply_requirement_defaults(requirement) -> None:
         requirement.type = "SUPPORTABILITY"
 
 
+def prepare_requirement(requirement) -> None:
+    apply_requirement_defaults(requirement)
+    prefixes = []
+    for flag, field, keyword in (
+        ("hasFeature", "feature", "WHERE"),
+        ("hasState", "state", "WHILE"),
+        ("hasEvent", "event", "WHEN"),
+        ("hasCondition", "condition", "IF"),
+    ):
+        if getattr(requirement, flag):
+            value = getattr(requirement, field)
+            if not value.strip():
+                raise TextXSemanticError(f"{keyword} clause must not be empty.", **get_location(requirement))
+            prefixes.append(f"{keyword} {value}" + (" THEN" if keyword == "IF" else ","))
+    if not requirement.description.strip():
+        raise TextXSemanticError("EARS response must not be empty.", **get_location(requirement))
+    requirement.description = " ".join(
+        [*prefixes, f"THE SYSTEM SHALL {requirement.description}"]
+    )
+
+
 def _check_unique_names(container, children, kind: str) -> None:
     seen = set()
     for child in children:
@@ -83,7 +104,7 @@ def check_model(model, metamodel) -> None:
 
 
 def configure(metamodel) -> None:
-    metamodel.register_obj_processors({"Requirement": apply_requirement_defaults})
+    metamodel.register_obj_processors({"Requirement": prepare_requirement})
     metamodel.register_model_processor(check_model)
 
 SPEC = DSLSpec(

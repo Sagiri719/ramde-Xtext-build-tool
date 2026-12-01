@@ -48,7 +48,6 @@ ramde build 03_models/CoffeeMachine.requirements --output srs
 ramde build 03_models/CoffeeMachine.requirements --output srs --output diagram
 ```
 
-
 Useful options:
 
 ```sh
@@ -66,6 +65,46 @@ ramde watch
 ```
 
 Watch accepts the same input and output options as `build`. Press Ctrl+C to stop it. Grammar changes in `02_metamodels/` require restarting the watcher.
+
+## Writing requirements
+
+Each requirement keeps its existing metadata fields and must contain a structured
+EARS statement in place of the old free-text `description`:
+
+```text
+ReqModel Access {
+    has {
+        Requirement REQ_LOGIN_VALID {
+            title "Card login"
+            WHEN "a card identifier is submitted by the NFC reader as USB keyboard input", THE SYSTEM SHALL "authenticate the associated user and establish a session only if the identifier is valid";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Author"
+            risk LOW
+        }
+    }
+}
+```
+
+The required response and each condition must be nonempty quoted strings.
+Supported forms are:
+
+```text
+THE SYSTEM SHALL "response";
+WHEN "event", THE SYSTEM SHALL "response";
+WHILE "state", THE SYSTEM SHALL "response";
+WHERE "feature", THE SYSTEM SHALL "response";
+IF "unwanted condition" THEN THE SYSTEM SHALL "response";
+```
+
+`WHERE` and `WHILE` can precede `WHEN` or `IF` in that order. The existing
+`requirement` and `mitigates` links remain available. Reports and diagrams show
+the complete EARS statement as the requirement description. Existing models
+using `description "..."` for requirements must be migrated; risk descriptions
+are unchanged. The grammar enforces the sentence structure, not whether the
+quoted clauses are complete or testable requirements.
 
 ## Code Generation
 

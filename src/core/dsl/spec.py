@@ -16,7 +16,7 @@ class DSLSpec:
     root_type: str
     description: str
     configure: Callable
-    renderer: PumlRenderer
+    renderer: PumlRenderer | None
     output_renderers: Mapping[str, OutputRenderer] = field(default_factory=dict)
     default_outputs: tuple[str, ...] = ("diagram",)
     ocl: str | None = None

@@ -1,0 +1,26 @@
+reference projdsl as req
+
+RestApi:
+    'RestApi' name=ID '{'
+        'baseUrl' baseUrl=STRING
+        ('description' description=STRING)?
+        'endpoints' '{' endpoints+=Endpoint[','] '}'
+    '}'
+;
+
+Endpoint:
+    'endpoint' name=ID method=HttpMethod path=STRING '{'
+        ('description' description=STRING)?
+        ('headers' '{' headers+=Header[','] '}')?
+        ('query' '{' query+=QueryParameter[','] '}')?
+        ('body' body=STRING)?
+        ('responses' '{' responses+=Response[','] '}')?
+        ('satisfies' '(' satisfies+=[req.Requirement|STRING][','] ')')?
+    '}'
+;
+
+Header: 'header' name=STRING value=STRING;
+QueryParameter: 'parameter' name=STRING value=STRING;
+Response: 'response' status=INT ('description' description=STRING)? ('body' body=STRING)?;
+HttpMethod: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

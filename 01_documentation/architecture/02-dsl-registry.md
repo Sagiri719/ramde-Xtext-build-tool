@@ -47,7 +47,7 @@ flowchart LR
 
 ## projdsl semantics
 
-- **Object processor `apply_requirement_defaults`**: fills `status`, `priority`, `verificationMethod`, `type`, `risk` with `REQUIREMENT_DEFAULTS` when the attribute is absent the model means "default", not `None`.
+- **Object processor `prepare_requirement`**: validates nonempty EARS clauses, combines them into the requirement `description` for reports, and fills missing `status`, `priority`, `verificationMethod`, `type`, and `risk` from `REQUIREMENT_DEFAULTS`.
 - **Model processor `check_model`**: validates unique, stable requirement/risk IDs and rejects refinement cycles with located `TextXSemanticError`s.
 
 ## Referencing other grammars

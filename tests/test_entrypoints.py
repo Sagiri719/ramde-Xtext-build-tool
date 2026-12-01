@@ -19,6 +19,8 @@ def test_generator_entrypoints_exist_for_each_spec_and_target():
     from core.dsl import DSL_REGISTRY
 
     for name in DSL_REGISTRY:
+        if DSL_REGISTRY[name].renderer is None:
+            continue
         for target in ("plantuml", "svg"):
             fn = getattr(generators, f"{name}_{target}", None)
             assert callable(fn), f"missing generator entry point {name}_{target}"

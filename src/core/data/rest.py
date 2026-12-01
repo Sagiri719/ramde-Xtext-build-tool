@@ -1,0 +1,113 @@
+"""REST API model validation and HTTP request-file output."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit
+
+from textx import get_location, get_model
+from textx.exceptions import TextXSemanticError
+
+from ..dsl.rendering import RenderRequest
+from ..dsl.spec import DSLSpec
+from .ucdsl import QualifiedRequirementScope
+
+_HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+\Z")
+
+
+def _error(obj, message: str) -> None:
+    raise TextXSemanticError(message, **get_location(obj))
+
+
+def check_model(model, metamodel) -> None:
+    try:
+        url = urlsplit(model.baseUrl)
+        valid_base = bool(
+            url.scheme in {"http", "https"} and url.hostname and not url.netloc.endswith(":")
+            and not url.query and not url.fragment
+            and (url.port is None or url.port > 0)
+        )
+    except ValueError:
+        valid_base = False
+    if (
+        not valid_base
+        or any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in model.baseUrl)
+    ):
+        _error(model, "baseUrl must be an absolute HTTP(S) URL without a query or fragment.")
+
+    names = set()
+    for endpoint in model.endpoints:
+        if endpoint.name in names:
+            _error(endpoint, f'Duplicate endpoint name "{endpoint.name}".')
+        names.add(endpoint.name)
+        if (
+            not endpoint.path.startswith("/") or endpoint.path.startswith("//")
+            or any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c in "?#" for c in endpoint.path)
+        ):
+            _error(endpoint, "Endpoint path must start with / and contain no whitespace, query, or fragment.")
+        for header in endpoint.headers:
+            if not _HEADER_NAME.fullmatch(header.name):
+                _error(header, f'Invalid HTTP header name "{header.name}".')
+            if any(ord(c) < 32 and c != "\t" or ord(c) == 127 for c in header.value):
+                _error(header, f'Invalid value for HTTP header "{header.name}".')
+        for parameter in endpoint.query:
+            if not parameter.name:
+                _error(parameter, "Query parameter name must not be empty.")
+        if any(line.startswith("###") for line in endpoint.body.splitlines()):
+            _error(endpoint, "Request body cannot contain a line beginning with ###.")
+        for response in endpoint.responses:
+            if not 100 <= response.status <= 599:
+                _error(response, "Response status must be between 100 and 599.")
+
+
+def configure(metamodel) -> None:
+    metamodel.register_scope_providers({"Endpoint.satisfies": QualifiedRequirementScope()})
+    metamodel.register_model_processor(check_model)
+
+
+def _comments(text: str) -> list[str]:
+    lines = text.splitlines()
+    return [f"# {line}" for line in lines]
+
+
+class HttpRenderer:
+    def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
+        lines = [f"@baseUrl = {model.baseUrl.rstrip('/')}", ""]
+        lines.extend(_comments(model.description))
+        if model.description:
+            lines.append("")
+        for endpoint in model.endpoints:
+            lines.append(f"### {endpoint.name}")
+            lines.extend(_comments(endpoint.description))
+            for requirement in endpoint.satisfies:
+                lines.extend(_comments(f"Satisfies: {get_model(requirement).name}.{requirement.name}"))
+            for response in endpoint.responses:
+                lines.append(f"# Response: {response.status}")
+                lines.extend(_comments(response.description))
+                lines.extend(_comments(response.body))
+            query = urlencode([(parameter.name, parameter.value) for parameter in endpoint.query])
+            url = f"{{{{baseUrl}}}}{endpoint.path}"
+            if query:
+                url += f"?{query}"
+            lines.append(f"{endpoint.method} {url}")
+            lines.extend(f"{header.name}: {header.value}" for header in endpoint.headers)
+            if endpoint.body:
+                lines.extend(("", endpoint.body))
+            lines.append("")
+        destination = request.target_base.with_suffix(".http")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text("\n".join(lines), encoding="utf-8")
+        return (destination,)
+
+
+SPEC = DSLSpec(
+    name="rest",
+    pattern="*.rest",
+    grammar="rest.tx",
+    root_type="RestApi",
+    description="REST API DSL with HTTP request-file output.",
+    configure=configure,
+    renderer=None,
+    output_renderers={"http": HttpRenderer()},
+    default_outputs=("http",),
+)

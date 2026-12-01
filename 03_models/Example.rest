@@ -1,0 +1,28 @@
+RestApi Example {
+    baseUrl "https://api.example.com"
+    description "Example widget service."
+    endpoints {
+        endpoint listWidgets GET "/widgets" {
+            description "List the first page of widgets."
+            headers {
+                header "Accept" "application/json"
+            }
+            query {
+                parameter "limit" "10"
+            }
+            responses {
+                response 200 description "A page of widgets." body "{\"items\": []}"
+            }
+        },
+        endpoint createWidget POST "/widgets" {
+            description "Create a widget."
+            headers {
+                header "Content-Type" "application/json"
+            }
+            body "{\"name\": \"Example\"}"
+            responses {
+                response 201 description "The created widget." body "{\"id\": 1, \"name\": \"Example\"}"
+            }
+        }
+    }
+}
