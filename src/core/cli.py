@@ -13,6 +13,7 @@ from . import ocl
 from .codegen import generate_source
 from .dsl import DSL_REGISTRY
 from .dsl.registry import dsl_for_model
+from .languages import configure_metamodels
 from .plantuml import LAYOUTS, LINK_STYLES
 from .plantuml import render
 
@@ -114,8 +115,14 @@ def _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines
 
 @click.group()
 @click.version_option(__version__)
-def main():
+@click.option(
+    "--metamodel-dir", type=click.Path(exists=True, file_okay=False, path_type=Path),
+    envvar=paths.ENV_METAMODELS_DIR,
+    help="Directory containing the DSL .tx and .ocl files.",
+)
+def main(metamodel_dir):
     """RAMDE DSL tooling (textX + PlantUML)."""
+    configure_metamodels(metamodel_dir)
 
 
 @main.command("build")
@@ -174,7 +181,7 @@ def generate_cmd(state_model, domain, output, ocl_check):
 def watch_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines, outputs):
     """Rebuild diagrams whenever a model file changes (Ctrl-C to stop).
 
-    Grammar changes (03_metamodels) need a restart: textX loads them once per process.
+    Grammar changes need a restart: textX loads them once per process.
     """
     inputs = inputs or (paths.models_dir(),)
 
@@ -196,13 +203,13 @@ def check_cmd(inputs, derived):
     """Validate INPUTS against their OCL constraints (default: 03_models)."""
     failed = 0
     for source in build_mod.discover(inputs or (paths.models_dir(),)):
-        model = build_mod.load_model(source)
-        spec = dsl_for_model(model)
-        if not spec.ocl:
-            continue
         try:
+            model = build_mod.load_model(source)
+            spec = dsl_for_model(model)
+            if not spec.ocl:
+                continue
             report = ocl.analyze(model, model._tx_metamodel, spec)
-        except ocl.OclError as exc:
+        except (TextXError, OSError, ValueError, ocl.OclError) as exc:
             click.echo(f"ERROR {source.name}: {exc}", err=True)
             failed += 1
             continue

@@ -6,12 +6,12 @@ Invariants and derived values are written in OCL and evaluated by Eclipse OCL th
 
 ```mermaid
 flowchart LR
-    TX["02_metamodels/domain.tx"] -->|"ocl/schema.py"| S["schema.json<br/>classes, attributes, references"]
+    TX["selected metamodel directory/domain.tx"] -->|"ocl/schema.py"| S["schema.json<br/>classes, attributes, references"]
     M["03_models/*.domain"] -->|"textX"| PM["Python model"]
     PM -->|"ocl/export.py"| I["instance.json<br/>objects, links, source locations"]
     S --> J
     I --> J
-    O["02_metamodels/domain.ocl"] --> J["tools/ocl-bridge<br/>Eclipse OCL"]
+    O["selected metamodel directory/domain.ocl"] --> J["tools/ocl-bridge<br/>Eclipse OCL"]
     J -->|"JSON: violations, derived"| B["ocl/bridge.py"]
     B --> C["ramde check / ramde build"]
 ```
@@ -54,7 +54,7 @@ mvn -q package
 ```sh
 ramde check                       # all models, invariants only
 ramde check --derived             # plus derived values
-ramde check 03_models/CoffeeMachine.domain
+ramde check 03_models/Example.requirements
 ramde build --no-ocl              # skip the OCL stage
 ramde health                      # reports whether the bridge jar is found
 ```

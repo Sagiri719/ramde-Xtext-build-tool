@@ -11,6 +11,9 @@ TOOLS_DIR_NAME = "tools"
 #: Environment overrides.
 ENV_HOME = "CORE_HOME"  # project root
 ENV_MODEL_ROOT = "USECASE_MODEL_ROOT"  # where cross-file references are searched
+ENV_METAMODELS_DIR = "RAMDE_METAMODELS_DIR"
+
+_metamodels_dir: Path | None = None
 
 
 def project_root() -> Path:
@@ -18,16 +21,26 @@ def project_root() -> Path:
     if env:
         return Path(env).resolve()
     for candidate in Path(__file__).resolve().parents:
-        if (candidate / METAMODELS_DIR_NAME).is_dir():
+        if (candidate / "pyproject.toml").is_file() and (candidate / TOOLS_DIR_NAME).is_dir():
             return candidate
     raise RuntimeError(
-        f"Cannot locate the project root (no '{METAMODELS_DIR_NAME}' folder above "
+        f"Cannot locate the project root (no project with a '{TOOLS_DIR_NAME}' folder above "
         f"{__file__}). Install with 'pip install -e .' or set {ENV_HOME}."
     )
 
 
 def metamodels_dir() -> Path:
+    if _metamodels_dir is not None:
+        return _metamodels_dir
+    env = os.environ.get(ENV_METAMODELS_DIR)
+    if env:
+        return Path(env).resolve()
     return project_root() / METAMODELS_DIR_NAME
+
+
+def set_metamodels_dir(directory: Path | None) -> None:
+    global _metamodels_dir
+    _metamodels_dir = directory.resolve() if directory is not None else None
 
 
 def models_dir() -> Path:

@@ -25,16 +25,30 @@ ramde health
 
 The `health` command reports registered languages and the Java, PlantUML, and Graphviz tools it can find. Graphviz is optional if you select `smetana`.
 
+The docs repository maintains the project metamodels. This tool also includes
+sample snapshots in `02_metamodels/` and small models in `03_models/`
+for trying the tool independently:
+
+```sh
+ramde build 03_models/Example.requirements 03_models/Example.usecase --no-svg --output diagram
+```
+
+Alternatively, pass `--metamodel-dir /path/to/docs/01_metamodels` **before** the
+`ramde` subcommand. If neither is supplied, the legacy `02_metamodels/` under
+`CORE_HOME` or the tool checkout is used, if present. The directory must contain
+the `.tx` and `.ocl` files for the registered DSLs being used. Grammar changes
+must preserve the classes and fields expected by the Python validators and renderers.
+
 ## Generate Diagrams
 
 ```sh
 ramde build
 ```
 
-By default, generated files go to `01_documentation/generated/`. For example, a model named `sample_smarthome.usecase` produces `sample_smarthome.usecase.puml` and `sample_smarthome.usecase.svg`. You can also pass model files or folders and choose another output folder:
+By default, generated files go to `01_documentation/generated/`. For example, `Example.usecase` produces `Example.usecase.puml` and `Example.usecase.svg`. You can also pass model files or folders and choose another output folder:
 
 ```sh
-ramde build 03_models/sample_smarthome.requirements 03_models/sample_smarthome.usecase
+ramde build 03_models/Example.requirements 03_models/Example.usecase
 ramde build 03_models --out build/diagrams
 ```
 
@@ -43,9 +57,9 @@ standalone SRS PDF, and a requirements diagram. Select outputs independently
 with repeatable `--output` options:
 
 ```sh
-ramde build 03_models/CoffeeMachine.requirements --output pdf
-ramde build 03_models/CoffeeMachine.requirements --output srs
-ramde build 03_models/CoffeeMachine.requirements --output srs --output diagram
+ramde build 03_models/Example.requirements --output pdf
+ramde build 03_models/Example.requirements --output srs
+ramde build 03_models/Example.requirements --output srs --output diagram
 ```
 
 Useful options:
@@ -64,7 +78,7 @@ To rebuild after model edits, run:
 ramde watch
 ```
 
-Watch accepts the same input and output options as `build`. Press Ctrl+C to stop it. Grammar changes in `02_metamodels/` require restarting the watcher.
+Watch accepts the same input and output options as `build`. Press Ctrl+C to stop it. Grammar changes require restarting the watcher.
 
 ## Writing requirements
 
@@ -111,7 +125,7 @@ quoted clauses are complete or testable requirements.
 Code generation uses Jinja templates to transform the coffee-machine state and domain models into both a standalone Python CLI simulator and an interactive HTML visualization. See [Code generation](01_documentation/architecture/08-code-generation.md).
 
 ```sh
-ramde generate 03_models/CoffeeMachine.state --domain 03_models/CoffeeMachine.domain
+ramde generate /path/to/machine.state --domain /path/to/machine.domain
 python3 generated/coffee_machine.py
 ```
 
@@ -121,15 +135,15 @@ Browser interface: [generated/coffee_machine.html](generated/coffee_machine.html
 
 The registry automatically discovers Python modules in `src/core/data/` that export a `SPEC`. To add a built-in DSL:
 
-1. Add its grammar under `02_metamodels/`.
+1. Add its grammar to the selected metamodel directory.
 2. Add `src/core/data/<name>.py` with its `DSLSpec`, metamodel configuration, validation, and any reference scoping.
 3. Add its PlantUML renderer under `src/core/data/presentation/` and register build outputs in `output_renderers`; set `default_outputs` to choose what `ramde build` emits by default.
-4. Optionally add `02_metamodels/<name>.ocl` and set `ocl="<name>.ocl"` in the spec to enforce OCL invariants and derived values.
+4. Optionally add `<name>.ocl` alongside the grammar and set `ocl="<name>.ocl"` in the spec to enforce OCL invariants and derived values.
 5. Add the language and generator entry points in `pyproject.toml`. textX requires these packaging entries so its CLI can discover each language and target.
 
 ## OCL Constraints
 
-Each DSL can have an OCL file next to its grammar (`02_metamodels/<name>.ocl`, referenced by `DSLSpec.ocl`). It holds invariants (`inv`) and derived values (`def`). The metamodel is derived from the textX grammar and handed to a small Java bridge (Eclipse OCL) at run time, so no `.ecore` is needed.
+Each DSL can have an OCL file next to its grammar (referenced by `DSLSpec.ocl`). It holds invariants (`inv`) and derived values (`def`). The metamodel is derived from the textX grammar and handed to a small Java bridge (Eclipse OCL) at run time, so no `.ecore` is needed.
 
 Build the bridge once (needs a JDK and Maven):
 
@@ -149,7 +163,8 @@ See [OCL bridge documentation](01_documentation/architecture/07-ocl-bridge.md) f
 
 ## Tests
 
-Run tests with the development dependency installed:
+Run tests with the development dependency installed. They use the sample
+metamodels by default; `RAMDE_METAMODELS_DIR` can select another directory:
 
 ```sh
 python3 -m pytest

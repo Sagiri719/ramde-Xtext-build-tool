@@ -25,7 +25,7 @@ classDiagram
 ```
 
 A spec contains a language's file pattern, grammar file (resolved against
-`02_metamodels/`), root model type, `configure(metamodel)` hook, PlantUML
+the selected metamodel directory), root model type, `configure(metamodel)` hook, PlantUML
 renderer, and named build output renderers. `default_outputs` selects the
 formats used by `ramde build` when the user does not pass `--output`.
 

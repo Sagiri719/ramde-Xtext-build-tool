@@ -1,0 +1,9 @@
+ReqModel Example {
+    has {
+        Requirement "REQ-01" {
+            title "Provide a greeting"
+            WHEN "a user requests a greeting", THE SYSTEM SHALL "display a greeting";
+            verificationMethod TEST
+        }
+    }
+}

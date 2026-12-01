@@ -1,6 +1,6 @@
 # How to Add a DSL
 
-## 1. Grammar: `02_metamodels/state.tx`
+## 1. Grammar: `state.tx` in the selected metamodel directory
 
 Follow the existing style: root rule with name, optional keyword-led sections, `EString: STRING | ID;`, and the same two comment rules. Keep references to other languages qualified (`reference projdsl as req`) exactly like `usecase.tx` does.
 
@@ -30,7 +30,7 @@ DSL has a document-specific output.
 
 Put semantics in `configure(metamodel)` following the established patterns.
 
-For value and cross-object rules, prefer OCL: add `02_metamodels/state.ocl` (package `smdsl`) and set `ocl="state.ocl"`. Keep name uniqueness and reference scoping in Python. See `07-ocl-bridge.md`.
+For value and cross-object rules, prefer OCL: add `state.ocl` alongside the grammar (package `smdsl`) and set `ocl="state.ocl"`. Keep name uniqueness and reference scoping in Python. See `07-ocl-bridge.md`.
 
 ## 3. Renderer: `src/core/data/presentation/statemachines.py`
 

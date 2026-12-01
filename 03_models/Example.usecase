@@ -1,0 +1,14 @@
+UCModel ExampleUseCases {
+    contains {
+        UseCase GreetUser {
+            description "A user requests a greeting."
+            mainScenario ("The system displays a greeting.")
+            refine "Example.REQ-01"
+        }
+    }
+    actor {
+        Actor User {
+            acts (GreetUser)
+        }
+    }
+}

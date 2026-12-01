@@ -37,14 +37,15 @@ flowchart TD
 flowchart LR
     A["textx check model.usecase"] --> B["textX resolves language by file pattern"]
     B --> C["metamodel_factory()"]
-    C --> D["metamodel_from_file(02_metamodels/usecase.tx, autokwd=True)"]
+    C --> D["metamodel_from_file(selected directory/usecase.tx, autokwd=True)"]
     D --> E["spec.configure(metamodel)<br/>scope providers + processors"]
     E --> F["model_from_file → semantic validation runs"]
     style C fill:#D6EAF8,stroke:#2C3E50
 ```
 
 `autokwd=True` makes keyword matching whole-word, so the enum literal `LOW`
-cannot match `LOWER`
+cannot match `LOWER`. Set `RAMDE_METAMODELS_DIR` for `textx` commands, or pass
+`--metamodel-dir` before the `ramde` subcommand.
 
 ## Generator targets
 

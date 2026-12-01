@@ -64,6 +64,9 @@ def validate(model, metamodel, spec) -> list[Violation]:
 def analyze(model, metamodel, spec) -> Report:
     if not available():
         raise OclError("OCL bridge unavailable: need Java and tools/ocl-bridge (run 'mvn package' there).")
+    constraint_file = ocl_file(spec)
+    if constraint_file is None or not constraint_file.is_file():
+        raise OclError(f"OCL file not found: {constraint_file}")
     jar, java = find_bridge_jar(), render.find_java()
     instance = export_instance(model)
     with tempfile.TemporaryDirectory() as tmp:
@@ -72,7 +75,7 @@ def analyze(model, metamodel, spec) -> Report:
         instance_path.write_text(json.dumps(instance), encoding="utf-8")
         proc = subprocess.run(
             [java, "-jar", str(jar), "--schema", str(schema_path),
-             "--instance", str(instance_path), "--ocl", str(ocl_file(spec))],
+             "--instance", str(instance_path), "--ocl", str(constraint_file)],
             capture_output=True, text=True, check=False,
         )
     try:

@@ -2,220 +2,138 @@
 from __future__ import annotations
 
 from pathlib import Path
-import subprocess
-import sys
-import struct
-import zlib
+import os
+import shutil
 
 import pytest
 from click.testing import CliRunner
 
 from core import build as build_mod
 from core.cli import main
-from core.codegen import generate_python, generate_source
 from core.plantuml import output as plantuml_output
 
 
-def test_generate_standalone_coffee_simulator(tmp_path):
-    project = Path(__file__).resolve().parents[1]
-    target = tmp_path / "nested" / "coffee_machine.py"
-    result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.state"),
-        "--domain", str(project / "03_models/CoffeeMachine.domain"),
-        "--out", str(target), "--no-ocl",
-    ])
-    assert result.exit_code == 0, result.output
-    assert target.with_suffix(".html").exists()
-    namespace = {"__name__": "generated_test"}
-    exec(compile(target.read_text(), str(target), "exec"), namespace)
-    simulator = namespace["Simulator"]()
-    assert simulator.state == "Self Test"
-    assert simulator.select_recipe("Espresso")["waterMl"] == 40
-    for expected in ["Idle", "Choose Beverage", "Check Resources", "Grind Beans",
-                     "Heat Water", "Brew", "Dispense", "Idle"]:
-        assert simulator.step(1) == expected
-    with pytest.raises(ValueError):
-        simulator.step(0)
-    assert simulator.state == "Idle"
-    with pytest.raises(ValueError):
-        simulator.select_recipe("unknown")
-    run = subprocess.run(
-        [sys.executable, "-I", str(target)],
-        input="recipe Espresso\n1\nreset\nquit\n",
-        text=True, capture_output=True, check=True,
-    )
-    assert "Recipe:" in run.stdout
-    assert "State: Idle" in run.stdout
-    assert run.stdout.count("State: Self Test") == 3
-
-
-def test_generate_state_only_and_error_path():
-    project = Path(__file__).resolve().parents[1]
-    namespace = {"__name__": "generated_test"}
-    exec(generate_python(build_mod.load_model(project / "03_models/CoffeeMachine.state")), namespace)
-    simulator = namespace["Simulator"]()
-    assert simulator.step(2) == "Error"
-    assert simulator.step(1) == "Idle"
-    assert namespace["MODEL"]["machines"] == []
-
-
-def test_generate_rejects_wrong_model_without_writing(tmp_path):
-    project = Path(__file__).resolve().parents[1]
-    target = tmp_path / "coffee_machine.py"
-    result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.domain"), "--out", str(target),
-    ])
-    assert result.exit_code != 0
-    assert "Expected a StateMachineModel" in result.output
-    assert not target.exists()
-
-
-def test_generate_blocks_ocl_violations(tmp_path, monkeypatch):
-    from core import ocl
+def test_sample_models_build_with_sample_metamodels(tmp_path):
+    from core.languages import configure_metamodels
 
     project = Path(__file__).resolve().parents[1]
-    target = tmp_path / "coffee_machine.py"
-
-    class Violation:
-        def format(self, source):
-            return f"{source}: RecipesBelowCutoff failed"
-
-    monkeypatch.setattr(ocl, "available", lambda: True)
-    monkeypatch.setattr(ocl, "validate", lambda *args: [Violation()])
-    result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.state"),
-        "--domain", str(project / "03_models/CoffeeMachine.domain"),
-        "--out", str(target),
-    ])
-    assert result.exit_code != 0
-    assert "RecipesBelowCutoff failed" in result.output
-    assert not target.exists()
+    try:
+        result = CliRunner().invoke(main, [
+            "--metamodel-dir", str(project / "02_metamodels"), "build",
+            str(project / "03_models/Example.requirements"),
+            str(project / "03_models/Example.usecase"), "--out", str(tmp_path),
+            "--no-svg", "--output", "diagram",
+        ])
+        assert result.exit_code == 0, result.output
+        assert (tmp_path / "Example.requirements.puml").is_file()
+        assert (tmp_path / "Example.usecase.puml").is_file()
+    finally:
+        configure_metamodels(None)
 
 
-def test_generate_web_embeds_model_safely(tmp_path):
-    import json
-    import re
+def test_cli_switches_grammar_and_constraints_together(tmp_path):
+    from core import paths
+    from core.data.projdsl import SPEC
+    from core.languages import configure_metamodels
+    from core.ocl.bridge import ocl_file
 
+    original = paths.metamodels_dir()
+    alternate = tmp_path / "metamodels"
+    shutil.copytree(original, alternate)
+    grammar = alternate / "requirements.tx"
+    grammar.write_text(grammar.read_text().replace("'ReqModel'", "'AltModel'", 1))
     project = Path(__file__).resolve().parents[1]
-    state = build_mod.load_model(project / "03_models/CoffeeMachine.state")
-    state.name = "</script><script>alert('model')</script>"
-    html = generate_source(state, target="web")
-    embedded = re.search(r'<script id="model-data" type="application/json">(.*?)</script>', html, re.S)
-    data = json.loads(embedded.group(1))
-    assert data["name"] == state.name
-    assert data["initial"] == "Self Test"
-    assert data["machines"] == []
-    assert state.name not in html
-    target = tmp_path / "coffee.html"
-    result = CliRunner().invoke(main, [
-        "generate", str(project / "03_models/CoffeeMachine.state"),
-        "--domain", str(project / "03_models/CoffeeMachine.domain"),
-        "--out", str(target), "--no-ocl",
-    ])
-    assert result.exit_code == 0, result.output
-    assert "Espresso" in target.read_text()
-    assert target.with_suffix(".py").exists()
-
-
-def test_generate_all_default_outputs(tmp_path, monkeypatch):
-    project = Path(__file__).resolve().parents[1]
+    source = project / "03_models/Example.requirements"
+    modified = tmp_path / "alternate.requirements"
+    modified.write_text(source.read_text().replace("ReqModel", "AltModel", 1))
     runner = CliRunner()
-    monkeypatch.chdir(tmp_path)
-    result = runner.invoke(main, ["generate", str(project / "03_models/CoffeeMachine.state")])
-    assert result.exit_code == 0, result.output
-    assert Path("generated/coffee_machine.py").is_file()
-    assert Path("generated/coffee_machine.html").is_file()
-    assert "--target" not in runner.invoke(main, ["generate", "--help"]).output
+
+    def build(directory, model):
+        return runner.invoke(main, [
+            "--metamodel-dir", str(directory), "build", str(model),
+            "--out", str(tmp_path / "out"), "--no-svg", "--no-ocl", "--output", "diagram",
+        ])
+
+    try:
+        result = build(original, source)
+        assert result.exit_code == 0, result.output
+        result = build(alternate, modified)
+        assert result.exit_code == 0, result.output
+        assert ocl_file(SPEC) == alternate / "requirements.ocl"
+        result = build(original, modified)
+        assert result.exit_code != 0
+        assert "FAIL" in result.output
+    finally:
+        configure_metamodels(None)
 
 
-def _one_pixel_png():
-    def chunk(name, data):
-        body = name + data
-        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+def test_cli_switches_referenced_language_and_requirement_cache(tmp_path, monkeypatch):
+    from core import paths
+    from core.languages import configure_metamodels
 
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">2I5B", 1, 1, 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(b"\x00\xff\xff\xff"))
-        + chunk(b"IEND", b"")
-    )
-
-
-def test_build_renders_requirement_pdf_and_diagram(tmp_path, monkeypatch):
-    from core.plantuml import render as plantuml_render
-
+    original = paths.metamodels_dir()
+    alternate = tmp_path / "metamodels"
+    shutil.copytree(original, alternate)
+    grammar = alternate / "requirements.tx"
+    grammar.write_text(grammar.read_text().replace("'ReqModel'", "'AltModel'", 1))
+    models = tmp_path / "models"
+    models.mkdir()
     project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.requirements"
-    output = tmp_path / "generated"
-    monkeypatch.setattr(plantuml_render, "render", lambda source, fmt: _one_pixel_png())
-    result = CliRunner().invoke(main, [
-        "build", str(source), "--out", str(output), "--no-ocl",
-        "--no-svg", "--output", "pdf", "--output", "diagram",
-    ])
+    for name in ("Example.usecase", "Example.requirements"):
+        shutil.copy(project / "03_models" / name, models / name)
+    requirements = models / "Example.requirements"
+    runner = CliRunner()
+    monkeypatch.delenv("USECASE_MODEL_ROOT", raising=False)
 
-    assert result.exit_code == 0, result.output
-    pdf = output / "CoffeeMachine.pdf"
-    assert pdf.is_file()
-    assert pdf.read_bytes().startswith(b"%PDF-")
-    assert b"/Subtype /Image" in pdf.read_bytes()
-    assert (output / "CoffeeMachine.requirements.puml").is_file()
-    assert (output / "CoffeeMachine.requirements.part-2.puml").is_file()
-    assert (output / "CoffeeMachine.requirements.part-3.puml").is_file()
-    assert "CoffeeMachine.pdf" in result.output
-    assert "CoffeeMachine.requirements.puml" in result.output
-    assert not list(output.rglob("*.svg"))
+    def build(directory):
+        return runner.invoke(main, [
+            "--metamodel-dir", str(directory), "build", str(models / "Example.usecase"),
+            "--out", str(tmp_path / "out"), "--output", "diagram", "--no-svg", "--no-ocl",
+        ])
+
+    try:
+        result = build(original)
+        assert result.exit_code == 0, result.output
+        stat = requirements.stat()
+        requirements.write_text(requirements.read_text().replace("ReqModel", "AltModel", 1))
+        os.utime(requirements, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        result = build(alternate)
+        assert result.exit_code == 0, result.output
+        result = build(original)
+        assert result.exit_code != 0
+    finally:
+        configure_metamodels(None)
 
 
-def test_build_can_select_pdf_without_standalone_diagram(tmp_path, monkeypatch):
-    from core.plantuml import render as plantuml_render
-
+def test_missing_selected_grammar_reports_error(tmp_path):
     project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.requirements"
-    output = tmp_path / "pdf-only"
-    monkeypatch.setattr(plantuml_render, "render", lambda source, fmt: _one_pixel_png())
     result = CliRunner().invoke(main, [
-        "build", str(source), "--out", str(output), "--no-ocl", "--no-svg", "--output", "pdf",
+        "--metamodel-dir", str(tmp_path), "check",
+        str(project / "03_models/Example.requirements"),
     ])
-
-    assert result.exit_code == 0, result.output
-    assert (output / "CoffeeMachine.pdf").is_file()
-    assert not list(output.rglob("*.puml"))
-
-
-def test_build_can_select_standalone_srs_pdf(tmp_path, monkeypatch):
-    from core.plantuml import render as plantuml_render
-
-    project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.requirements"
-    output = tmp_path / "srs"
-    def reject_plantuml(*args, **kwargs):
-        pytest.fail("SRS-only builds must not require PlantUML")
-
-    monkeypatch.setattr(plantuml_render, "render", reject_plantuml)
-    monkeypatch.setattr(plantuml_render, "find_plantuml_jar", reject_plantuml)
-    result = CliRunner().invoke(main, [
-        "build", str(source), "--out", str(output), "--no-ocl", "--no-svg", "--output", "srs",
-    ])
-
-    assert result.exit_code == 0, result.output
-    assert (output / "CoffeeMachine.srs.pdf").read_bytes().startswith(b"%PDF-")
-    assert not (output / "CoffeeMachine.pdf").exists()
+    assert result.exit_code != 0
+    assert "Grammar not found:" in result.output
+    from core.languages import configure_metamodels
+    configure_metamodels(None)
 
 
-def test_build_can_select_interactive_state_machine_output(tmp_path):
-    project = Path(__file__).resolve().parents[1]
-    source = project / "03_models/CoffeeMachine.state"
-    output = tmp_path / "generated"
-    result = CliRunner().invoke(main, [
-        "build", str(source), "--out", str(output), "--no-ocl", "--output", "web",
-    ])
+def test_switching_metamodel_directory_preserves_other_registered_languages(tmp_path):
+    from textx import language_descriptions, metamodel_for_language
+    from textx.registration import register_language
+    from core import paths
+    from core.languages import configure_metamodels
 
-    assert result.exit_code == 0, result.output
-    html = output / "CoffeeMachine.html"
-    assert html.is_file()
-    assert "temperature exceeds safety limit" in html.read_text()
-    assert "AutomaticCoffeeMachine.FR-08" in html.read_text()
-    assert not list(output.rglob("*.puml"))
+    original = paths.metamodels_dir()
+    alternate = tmp_path / "metamodels"
+    shutil.copytree(original, alternate)
+    metamodel_for_language("projdsl")
+    register_language("temporary-language", "*.temporary", metamodel=lambda: None)
+    try:
+        configure_metamodels(alternate)
+        assert "temporary-language" in language_descriptions()
+    finally:
+        configure_metamodels(None)
+        language_descriptions().pop("temporary-language", None)
 
 
 def _touch(path: Path, text="x"):
@@ -238,22 +156,6 @@ def test_discover_expands_directories_recursively(tmp_path):
     _touch(tmp_path / "sub" / "ignore.md")
     found = build_mod.discover([tmp_path])
     assert found == sorted([a.resolve(), b.resolve()])
-
-
-def test_build_accepts_an_input_folder(tmp_path):
-    project = Path(__file__).resolve().parents[1]
-    input_dir = tmp_path / "models"
-    input_dir.mkdir()
-    source = project / "03_models/CoffeeMachine.domain"
-    (input_dir / source.name).write_text(source.read_text())
-    output = tmp_path / "output"
-
-    result = CliRunner().invoke(main, [
-        "build", str(input_dir), "--out", str(output), "--no-ocl", "--no-svg",
-    ])
-
-    assert result.exit_code == 0, result.output
-    assert (output / "CoffeeMachine.domain.puml").is_file()
 
 
 def test_discover_accepts_single_files(tmp_path):

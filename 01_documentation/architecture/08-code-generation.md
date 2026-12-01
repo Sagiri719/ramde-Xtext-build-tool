@@ -18,23 +18,21 @@ flowchart LR
 
 ## Source Models
 
-The [state model](../../03_models/CoffeeMachine.state) defines self-test,
+The state model defines self-test,
 beverage selection, resource checks, grinding, heating, brewing, dispensing,
 cleaning, cancellation, and fault recovery
 
 ![Coffee-machine state model](../generated/codegen/CoffeeMachine.state.svg)
 
-The [domain model](../../03_models/CoffeeMachine.domain) supplies the machine name,
+The domain model supplies the machine name,
 component names and types, recipes, and settings.
 
 ![Coffee-machine domain model](../generated/codegen/CoffeeMachine.domain.svg)
 
 ## Metamodel
 
-The following diagram is a focused projection of the
-[state grammar](../../02_metamodels/state.tx) and
-[domain grammar](../../02_metamodels/domain.tx), with representative invariants from
-[the domain OCL file](../../02_metamodels/domain.ocl)
+The following diagram is a focused projection of the state and domain grammars,
+with representative invariants from the domain OCL file in the docs repository.
 
 ![Generation metamodel and constraint examples](../generated/codegen/metamodel.svg)
 
@@ -43,7 +41,7 @@ Before generating with a domain model, `ramde generate` invokes the existing OCL
 ## Run and Regenerate
 
 ```sh
-ramde generate 03_models/CoffeeMachine.state --domain 03_models/CoffeeMachine.domain
+ramde generate /path/to/machine.state --domain /path/to/machine.domain
 python3 generated/coffee_machine.py
 ```
 
@@ -66,5 +64,5 @@ quit
 ```
 
 ```sh
-ramde generate 03_models/CoffeeMachine.state --out generated/state_only.py
+ramde generate /path/to/machine.state --out generated/state_only.py
 ```
