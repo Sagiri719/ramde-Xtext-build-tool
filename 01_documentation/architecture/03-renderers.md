@@ -30,6 +30,34 @@ flowchart LR
 
 `Links.url()` returns `None` for models parsed from a string (nothing to jump to), which is why `--links none` is the default for `textx generate` output but `vscode` for `ramde build`.
 
+## Build output dispatch
+
+`ramde build` selects output renderers through each `DSLSpec`. Requirements
+models default to the report PDF, a standalone SRS PDF, and the requirements
+diagram. The SRS uses a cover and contents page, requirement and risk tables,
+and coverage summaries. Requirements diagrams use class-style
+nodes and refinement links. State machines can also select the `web` renderer
+for an interactive HTML view.
+
+Both PDFs use ReportLab. The standalone SRS has no diagrams or PlantUML
+dependency; the full report lists and embeds the requirements and related
+use-case and domain-model diagrams (but not state-machine diagrams).
+Same-named sibling models provide textual traceability and coverage information.
+Large requirement/risk graphs are partitioned by their expanded content size
+(a target of 180 wrapped detail lines per view). Once the number of views is
+known, content is balanced between them instead of filling each view to a hard
+limit and leaving a small last view. Individual nodes stay intact, and there is
+no cap on the number of views. Each local node retains
+its full description and properties; cross-view edges end at plain
+`ID ... (diagram N)` labels, not additional boxes. Every refinement and
+mitigation relation is preserved. Standalone diagram output
+writes the same views as PlantUML source and optional SVG/PNG, using the original
+basename for view 1 and `.part-N` suffixes for additional views.
+Requirements refinement ranks run top-to-bottom, spreading sibling nodes
+horizontally rather than stacking them into a tall column.
+Obsolete numbered diagram files are removed after a successful rebuild when
+fewer views are needed.
+
 ## End-to-end data flow
 
 ```mermaid
@@ -39,6 +67,7 @@ flowchart LR
     R --> L["labels with optional [[vscode links]]"]
     R --> S["alias-safe identifiers via sanitize()"]
     H & L & S --> P["single .puml string"]
-    P -->|write_diagram| F1["<base>.puml"]
-    P -->|render_svg / render png| F2["<base>.svg / .png"]
+    P -->|diagram output| F1["<base>.puml / .svg / .png"]
+    M -->|full report| F2["<base>.pdf with requirements views"]
+    M -->|standalone SRS| F3["<base>.srs.pdf without diagrams"]
 ```

@@ -1,9 +1,12 @@
 """Requirements DSL extension: defaults, validation, and diagram rendering."""
 from __future__ import annotations
 
+import re
+
 from textx import get_location
 from textx.exceptions import TextXSemanticError
-from .presentation.requirements import RequirementsPumlRenderer
+from ..documents import RequirementsPDFRenderer, RequirementsSpecificationPDFRenderer
+from .presentation.requirements import RequirementsDiagramRenderer, RequirementsPumlRenderer
 from ..dsl.spec import DSLSpec
 
 REQUIREMENT_DEFAULTS = {
@@ -13,12 +16,17 @@ REQUIREMENT_DEFAULTS = {
     "type": "FUNCTIONALITY",
     "risk": "LOW",
 }
+_STABLE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*\Z")
 
 
 def apply_requirement_defaults(requirement) -> None:
     for attr, default in REQUIREMENT_DEFAULTS.items():
         if not getattr(requirement, attr):
             setattr(requirement, attr, default)
+    if requirement.verificationMethod == "ANALISYS":
+        requirement.verificationMethod = "ANALYSIS"
+    if requirement.type == "SUPORTABILITY":
+        requirement.type = "SUPPORTABILITY"
 
 
 def _check_unique_names(container, children, kind: str) -> None:
@@ -33,9 +41,45 @@ def _check_unique_names(container, children, kind: str) -> None:
         seen.add(child.name)
 
 
+def _check_stable_ids(children, kind: str) -> None:
+    for child in children:
+        if not _STABLE_ID.fullmatch(child.name):
+            raise TextXSemanticError(
+                f'{kind} identifier "{child.name}" must start with a letter and contain only '
+                "letters, digits, underscores, or hyphens.",
+                **get_location(child),
+            )
+
+
+def _check_refinement_cycles(requirements) -> None:
+    visiting: set[int] = set()
+    visited: set[int] = set()
+
+    def visit(requirement) -> None:
+        key = id(requirement)
+        if key in visiting:
+            raise TextXSemanticError(
+                f'Refinement cycle includes requirement "{requirement.name}".',
+                **get_location(requirement),
+            )
+        if key in visited:
+            return
+        visiting.add(key)
+        for child in requirement.requirement:
+            visit(child)
+        visiting.remove(key)
+        visited.add(key)
+
+    for requirement in requirements:
+        visit(requirement)
+
+
 def check_model(model, metamodel) -> None:
     _check_unique_names(model, model.has, "Requirement")
     _check_unique_names(model, model.risks, "Risk")
+    _check_stable_ids(model.has, "Requirement")
+    _check_stable_ids(model.risks, "Risk")
+    _check_refinement_cycles(model.has)
 
 
 def configure(metamodel) -> None:
@@ -50,5 +94,11 @@ SPEC = DSLSpec(
     description="Requirements DSL (ReqModel / Requirement / Risk).",
     configure=configure,
     renderer=RequirementsPumlRenderer(),
+    output_renderers={
+        "diagram": RequirementsDiagramRenderer(),
+        "pdf": RequirementsPDFRenderer(),
+        "srs": RequirementsSpecificationPDFRenderer(),
+    },
+    default_outputs=("pdf", "srs", "diagram"),
     ocl="projdsl.ocl",
 )

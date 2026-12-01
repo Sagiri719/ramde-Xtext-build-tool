@@ -38,6 +38,9 @@
     select { width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: white; color: var(--ink); }
     .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; gap: 8px; }
     .metrics dt { font-size: 11px; color: var(--muted); } .metrics dd { margin: 4px 0 0; font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
+    #state-behavior { display: grid; gap: 5px; margin: 0; }
+    #state-behavior dt { color: var(--muted); font-size: 11px; }
+    #state-behavior dd { margin: 0 0 4px; overflow-wrap: anywhere; }
     #transitions { display: grid; gap: 6px; }
     .event { width: 100%; text-align: left; padding: 9px 11px; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: center; }
     .event svg { width: 16px; height: 16px; color: var(--green); } .event span { overflow-wrap: anywhere; }
@@ -83,6 +86,7 @@
         <section class="side-section" id="recipe-section"><h2>Recipe</h2><select id="recipe" aria-label="Selected recipe"></select>
           <dl class="metrics"><div><dt>Water / ml</dt><dd id="water">-</dd></div><div><dt>Beans / g</dt><dd id="beans">-</dd></div><div><dt>Target / C</dt><dd id="temperature">-</dd></div></dl>
         </section>
+        <section class="side-section"><h2>State behavior</h2><dl id="state-behavior"></dl></section>
         <section class="side-section"><h2>Available events</h2><div id="transitions"></div><p id="message" role="status" aria-live="polite"></p></section>
       </aside>
     </div>
@@ -109,6 +113,12 @@
     const element = id => document.getElementById(id);
     const icons = () => { if (window.lucide) window.lucide.createIcons(); };
     const text = (tag, value) => { const node = document.createElement(tag); node.textContent = value; return node; };
+    const transitionLabel = item => [
+      item.trigger || item.event || "(unlabeled)",
+      item.guard && "[" + item.guard + "]",
+      item.effect && "/ " + item.effect,
+      item.satisfies.length && "satisfies " + item.satisfies.join(", ")
+    ].filter(Boolean).join("\n");
     element("model-name").textContent = MODEL.name; document.title = MODEL.name + " | RAMDE";
     element("recipe-section").hidden = !recipes.length;
     element("recipe").append(new Option("No recipe selected", ""));
@@ -121,9 +131,10 @@
       graph = cytoscape({
         container: element("graph"), minZoom: .2, maxZoom: 2.5,
         elements: [
-          ...MODEL.states.map(state => ({ data: { id: stateIds.get(state), label: state } })),
+          ...MODEL.states.map(state => ({ data: { id: stateIds.get(state), label: state },
+            classes: MODEL.finals.includes(state) ? "final" : "" })),
           ...MODEL.transitions.map((item, index) => ({ data: { id: "event-" + index, source: stateIds.get(item.source),
-            target: stateIds.get(item.target), label: item.event || "(unlabeled)", index } }))
+            target: stateIds.get(item.target), label: transitionLabel(item), index } }))
         ],
         style: [
           { selector: "node", style: { "background-color": "#f8faf9", "border-color": "#b6c3bc", "border-width": 1.5,
@@ -133,6 +144,7 @@
             "curve-style": "bezier", "label": "", "font-size": 10, "color": "#78867d", "text-wrap": "wrap", "text-max-width": 120,
             "text-background-color": "#fafcfb", "text-background-opacity": .9, "text-background-padding": 3, "text-rotation": "autorotate" } },
           { selector: "node.current", style: { "background-color": "#16765c", "border-color": "#16765c", "color": "white", "border-width": 3 } },
+          { selector: "node.final", style: { "background-color": "#d5ebe2", "border-style": "double", "border-width": 4 } },
           { selector: "node.available", style: { "background-color": "#fff3d9", "border-color": "#dda537", "border-width": 2 } },
           { selector: "edge.available", style: { "label": "data(label)", "line-color": "#16765c", "target-arrow-color": "#16765c", "width": 2.5, "color": "#16765c", "z-index": 5 } },
           { selector: "edge.inspected", style: { "label": "data(label)", "color": "#344039", "width": 2.5, "z-index": 6 } },
@@ -151,10 +163,22 @@
     }
     function render() {
       element("current-state").textContent = simulator.state; element("transitions").replaceChildren();
+      const stateDetails = MODEL.state_details[simulator.state] || {};
+      const behavior = element("state-behavior");
+      behavior.replaceChildren();
+      for (const [label, key] of [["Entry", "entry"], ["Do", "do"], ["Exit", "exit"], ["Satisfies", "satisfies"]]) {
+        const value = Array.isArray(stateDetails[key]) ? stateDetails[key].join(", ") : stateDetails[key];
+        if (value) behavior.append(text("dt", label), text("dd", value));
+      }
+      if (stateDetails.final) behavior.append(text("dt", "Kind"), text("dd", "Final state"));
+      if (!behavior.children.length) behavior.append(text("dd", "No additional behavior"));
       simulator.available().forEach(item => {
         const button = document.createElement("button"); button.className = "event";
         const icon = document.createElement("i"); icon.dataset.lucide = "arrow-right";
-        const label = text("span", item.event || "(unlabeled)"); label.append(text("small", item.target));
+        const label = text("span", item.trigger || item.event || "(unlabeled)");
+        const details = [item.guard && "[" + item.guard + "]", item.effect && "/ " + item.effect,
+          item.satisfies.length && "satisfies " + item.satisfies.join(", ")].filter(Boolean).join(" · ");
+        label.append(text("small", item.target + (details ? " · " + details : "")));
         button.append(icon, label); button.onclick = () => follow(item); element("transitions").append(button);
       });
       if (!simulator.available().length) element("transitions").append(text("span", "No outgoing events"));

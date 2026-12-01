@@ -16,6 +16,10 @@ from .dsl.registry import dsl_for_model
 from .plantuml import LAYOUTS, LINK_STYLES
 from .plantuml import render
 
+OUTPUT_NAMES = tuple(sorted({
+    name for spec in DSL_REGISTRY.values() for name in spec.output_renderers
+}))
+
 
 def _common_options(fn):
     fn = click.option(
@@ -43,6 +47,10 @@ def _common_options(fn):
         help="Omit use-case refinement links (ucdsl only).",
     )(fn)
     fn = click.option(
+        "--output", "outputs", multiple=True, type=click.Choice(OUTPUT_NAMES),
+        help="Select build output(s); repeat to combine formats. Defaults are DSL-specific.",
+    )(fn)
+    fn = click.option(
         "-o", "--out", "out_dir", type=click.Path(file_okay=False, path_type=Path),
         help="Output folder [default: 02_documentation/generated].",
     )(fn)
@@ -52,26 +60,56 @@ def _common_options(fn):
     return fn
 
 
-def _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines) -> bool:
+def _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines, outputs) -> bool:
     inputs = inputs or (paths.models_dir(),)
     out_dir = out_dir or paths.generated_dir()
-    if (svg or png) and render.find_plantuml_jar() is None:
-        click.echo("warning: PlantUML jar not found, writing .puml only")
-        svg = png = False
+    files = build_mod.discover(inputs)
+    selected_outputs = tuple(dict.fromkeys(outputs)) if outputs else None
+    matching_specs = [
+        next((spec for spec in DSL_REGISTRY.values() if path.match(spec.pattern)), None)
+        for path in files
+    ]
+    available_outputs = {
+        output for spec in matching_specs if spec for output in spec.output_renderers
+    }
+    if selected_outputs and not set(selected_outputs).intersection(available_outputs):
+        raise click.ClickException(
+            "None of the selected output formats are supported by the selected models."
+        )
+    effective_outputs = [
+        selected_outputs or spec.default_outputs
+        for spec in matching_specs if spec is not None
+    ]
+    needs_pdf = any("pdf" in output_set for output_set in effective_outputs)
+    needs_diagram = any("diagram" in output_set for output_set in effective_outputs)
+    if (needs_pdf or (needs_diagram and (svg or png))) and render.find_plantuml_jar() is None:
+        if needs_pdf:
+            click.echo("warning: The full report includes requirements diagrams and requires PlantUML and Java")
+        if needs_diagram and (svg or png):
+            click.echo("warning: PlantUML jar not found, writing .puml only")
+            svg = png = False
     if ocl_check and not ocl.available():
         click.echo("warning: OCL bridge not built, skipping OCL checks (see tools/ocl-bridge)")
     results = build_mod.build_all(
         inputs, out_dir, links=links, layout=layout, svg=svg, png=png, ocl_check=ocl_check,
-        omit_refines=omit_refines,
+        omit_refines=omit_refines, outputs=selected_outputs,
     )
     for r in results:
-        if r.ok:
-            click.echo(f"OK    {r.source.name:<28} -> {(r.png or r.svg or r.puml)}")
-        else:
+        if r.skipped:
+            click.echo(
+                f"SKIP  {r.source.name}: selected output(s) unavailable "
+                f"({', '.join(r.skipped_outputs)})"
+            )
+            continue
+        for path in r.output_paths:
+            click.echo(f"OK    {r.source.name:<28} -> {path}")
+        if not r.ok:
             click.echo(f"FAIL  {r.source.name}: {r.error}", err=True)
     failed = sum(not r.ok for r in results)
-    click.echo(f"{len(results) - failed} built, {failed} failed.")
-    return failed == 0
+    skipped = sum(r.skipped for r in results)
+    built = len(results) - failed - skipped
+    click.echo(f"{built} built, {skipped} skipped, {failed} failed.")
+    return failed == 0 and built > 0
 
 
 @click.group()
@@ -82,9 +120,12 @@ def main():
 
 @main.command("build")
 @_common_options
-def build_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines):
-    """Generate diagrams for INPUTS (files or folders; default: 04_models)."""
-    sys.exit(0 if _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines) else 1)
+def build_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines, outputs):
+    """Build INPUTS with each DSL's registered output (PDF for requirements)."""
+    sys.exit(
+        0 if _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines, outputs)
+        else 1
+    )
 
 
 @main.command("generate")
@@ -130,7 +171,7 @@ def generate_cmd(state_model, domain, output, ocl_check):
 
 @main.command("watch")
 @_common_options
-def watch_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines):
+def watch_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines, outputs):
     """Rebuild diagrams whenever a model file changes (Ctrl-C to stop).
 
     Grammar changes (03_metamodels) need a restart: textX loads them once per process.
@@ -139,13 +180,14 @@ def watch_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines)
 
     def rebuild():
         click.echo("rebuilding...")
-        _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines)
+        _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines, outputs)
 
     click.echo(f"Watching {', '.join(str(i) for i in inputs)} ...")
     try:
         build_mod.watch(inputs, rebuild)
     except KeyboardInterrupt:
         click.echo("stopped.")
+
 
 @main.command("check")
 @click.argument("inputs", nargs=-1, type=click.Path(exists=True, path_type=Path))

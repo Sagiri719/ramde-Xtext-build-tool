@@ -1,5 +1,12 @@
 ReqModel AutomaticCoffeeMachine
 {
+    metadata {
+        title "Automatic Coffee Machine Requirements Specification"
+        version "1.0.0"
+        revision "A"
+        author "Tiago Barros"
+        organization "RAMDE"
+    }
     has {
         Requirement "FR-BEV"
         {
@@ -32,7 +39,7 @@ ReqModel AutomaticCoffeeMachine
             status APPROVED
             priority HIGH
             verificationMethod TEST
-            type SUPORTABILITY
+            type SUPPORTABILITY
             author "Tiago Barros"
             risk MEDIUM
             requirement ("FR-09", "FR-10", "C-05")
@@ -269,7 +276,7 @@ ReqModel AutomaticCoffeeMachine
             status APPROVED
             priority HIGH
             verificationMethod TEST
-            type SUPORTABILITY
+            type SUPPORTABILITY
             author "Tiago Barros"
             risk MEDIUM
             mitigates ("R-06")
@@ -316,7 +323,7 @@ ReqModel AutomaticCoffeeMachine
             status REVIEW
             priority MEDIUM
             verificationMethod INSPECTION
-            type SUPORTABILITY
+            type SUPPORTABILITY
             author "Tiago Barros"
             risk LOW
         }

@@ -6,25 +6,44 @@ StateMachineModel "Coffee Machine" {
         State "Choose Beverage",
         State "Check Resources",
         State "Grind Beans",
-        State "Heat Water",
+        State "Heat Water" {
+            entry "enable boiler"
+            do "regulate water temperature"
+            exit "disable heater"
+        },
         State Brew,
         State Dispense,
         State Clean,
-        State Error
+        State Error {
+            entry "stop active actuators and display fault"
+            satisfies ("AutomaticCoffeeMachine.FR-08")
+        },
+        State "Powered Off" {
+            entry "de-energize heater, pump, and grinder"
+        }
+    }
+    finals {
+        "Powered Off"
     }
     transitions {
-        "Self Test" -> Idle label "all sensors OK",
-        "Self Test" -> Error label "sensor fault [FR-13]",
+        "Self Test" -> Idle trigger "all sensors OK" effect "enable user controls"
+            satisfies ("AutomaticCoffeeMachine.FR-01"),
+        "Self Test" -> Error trigger "sensor fault" guard "sensor reading invalid"
+            effect "keep heater and pump disabled" satisfies ("AutomaticCoffeeMachine.FR-13"),
         Idle -> "Choose Beverage" label "start selection",
         "Choose Beverage" -> "Check Resources" label "recipe selected",
         "Choose Beverage" -> Idle label "cancel selection [FR-11]",
-        "Check Resources" -> "Grind Beans" label "resources OK [FR-02, C-04]",
-        "Check Resources" -> Error label "resource fault [FR-08]",
+        "Check Resources" -> "Grind Beans" trigger "resources verified"
+            guard "water, beans, tray, and hatch are safe" effect "start grinder"
+            satisfies ("AutomaticCoffeeMachine.FR-02", "AutomaticCoffeeMachine.C-04"),
+        "Check Resources" -> Error trigger "resource fault" satisfies ("AutomaticCoffeeMachine.FR-08"),
         "Check Resources" -> Idle label "cancel [FR-11]",
         Idle -> Clean label "clean request [FR-09]",
-        "Grind Beans" -> "Heat Water" label "grounds ready [FR-03, C-02]",
+        "Grind Beans" -> "Heat Water" trigger "grounds ready" effect "start boiler"
+            satisfies ("AutomaticCoffeeMachine.FR-03", "AutomaticCoffeeMachine.C-02"),
         "Heat Water" -> Brew label "90-95 C reached [C-01, C-03]",
-        "Heat Water" -> Error label "over-temp [C-06]",
+        "Heat Water" -> Error trigger "over-temperature" guard "temperature exceeds safety limit"
+            effect "cut heater power" satisfies ("AutomaticCoffeeMachine.FR-08", "AutomaticCoffeeMachine.C-06"),
         Brew -> Dispense label "brew volume ready",
         Dispense -> Idle label "pour complete [FR-05, C-07]",
         Brew -> Error label "resource lost mid-cycle",
@@ -34,6 +53,8 @@ StateMachineModel "Coffee Machine" {
         Brew -> Idle label "cancel [FR-11]",
         Dispense -> Idle label "cancel [FR-11]",
         Clean -> Idle label "rinse done, counter reset [C-05]",
-        Error -> Idle label "cause resolved + acknowledge [FR-12]"
+        Error -> Idle label "cause resolved + acknowledge [FR-12]",
+        Idle -> "Powered Off" trigger "power off" effect "de-energize all actuators"
+            satisfies ("AutomaticCoffeeMachine.FR-13")
     }
 }

@@ -17,17 +17,24 @@ SPEC = DSLSpec(
     description="State machine DSL.",
     configure=configure,          # may be a no-op
     renderer=StateMachinesPumlRenderer(),
+    output_renderers={"diagram": PlantUMLDiagramRenderer()},
+    default_outputs=("diagram",),
     ocl="smdsl.ocl",              # optional, see 07-ocl-bridge.md
 )
 ```
 
-Put semantics in `configure(metamodel)` following the established patterns
+`renderer` supplies PlantUML source to textX generators. `output_renderers`
+registers outputs for `ramde build`; `default_outputs` controls what runs when
+`--output` is omitted. Add a renderer such as `RequirementsPDFRenderer` when a
+DSL has a document-specific output.
+
+Put semantics in `configure(metamodel)` following the established patterns.
 
 For value and cross-object rules, prefer OCL: add `02_metamodels/smdsl.ocl` (package `smdsl`) and set `ocl="smdsl.ocl"`. Keep name uniqueness and reference scoping in Python. See `07-ocl-bridge.md`.
 
 ## 3. Renderer: `src/core/data/presentation/statemachines.py`
 
-Subclass `PumlRenderer`. Contract and conventions:
+Subclass `PumlRenderer` for the textX PlantUML generator. Contract and conventions:
 
 - `render(model, links=None, layout="dot") -> str` returning full PlantUML source including `@enduml`.
 - Start from `header(layout)`; keep the shared palette (see `04-renderers.md`) so all diagrams look like one family.
@@ -55,7 +62,7 @@ Add `03_models/CoffeeMachine.smdsl`, then:
 
 ```sh
 textx check 03_models/CoffeeMachine.smdsl
-ramde build      # 01_documentation/generated/CoffeeMachine.smdsl.svg
+ramde build      # Writes the registered default output(s)
 ```
 
 If a diagram looks wrong, regenerate just the `.puml` with `ramde build --no-svg` and iterate on the renderer

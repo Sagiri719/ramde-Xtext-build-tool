@@ -42,15 +42,19 @@ def test_builtin_specs_are_registered():
 
 
 @pytest.mark.parametrize(
-    "name, pattern, grammar, root_type, renderer",
+    "name, pattern, grammar, root_type, renderer, outputs, defaults",
     [
-        ("cmdsl", "*.cmdsl", "cmdsl.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer),
-        ("projdsl", "*.projdsl", "projdsl.tx", "ReqModel", RequirementsPumlRenderer),
-        ("ucdsl", "*.ucdsl", "ucdsl.tx", "UCModel", UseCasesPumlRenderer),
-        ("smdsl", "*.smdsl", "smdsl.tx", "StateMachineModel", StateMachinesPumlRenderer),
+        ("cmdsl", "*.cmdsl", "cmdsl.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer,
+         {"diagram"}, ("diagram",)),
+        ("projdsl", "*.projdsl", "projdsl.tx", "ReqModel", RequirementsPumlRenderer,
+         {"pdf", "srs", "diagram"}, ("pdf", "srs", "diagram")),
+        ("ucdsl", "*.ucdsl", "ucdsl.tx", "UCModel", UseCasesPumlRenderer,
+         {"diagram"}, ("diagram",)),
+        ("smdsl", "*.smdsl", "smdsl.tx", "StateMachineModel", StateMachinesPumlRenderer,
+         {"diagram", "web"}, ("diagram",)),
     ],
 )
-def test_spec_fields(name, pattern, grammar, root_type, renderer):
+def test_spec_fields(name, pattern, grammar, root_type, renderer, outputs, defaults):
     spec = registry.DSL_REGISTRY[name]
     assert isinstance(spec, DSLSpec)
     assert spec.name == name
@@ -58,6 +62,8 @@ def test_spec_fields(name, pattern, grammar, root_type, renderer):
     assert spec.grammar == grammar
     assert spec.root_type == root_type
     assert isinstance(spec.renderer, renderer)
+    assert set(spec.output_renderers) == outputs
+    assert spec.default_outputs == defaults
     assert callable(spec.configure)
 
 

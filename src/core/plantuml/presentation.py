@@ -1,7 +1,7 @@
 """Puml render abstract class"""
 from abc import ABC, abstractmethod
 
-from src.core.plantuml.common import Links
+from .common import Links
 
 class PumlRenderer(ABC):
     @abstractmethod

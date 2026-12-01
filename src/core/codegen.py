@@ -1,8 +1,17 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
+from textx import get_model
+
+from .dsl.rendering import RenderRequest
+
+
+def _qualified_requirement_name(requirement) -> str:
+    owner = get_model(requirement)
+    return f"{owner.name}.{requirement.name}" if owner else requirement.name
 
 
 def generate_source(state_model, domain_model=None, *, target="cli") -> str:
@@ -14,10 +23,25 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
     states = [state.name for state in state_model.states]
     if len(states) != len(set(states)):
         raise ValueError("State names must be unique")
-    transitions = [
-        {"source": item.source.name, "target": item.target.name, "event": item.label or ""}
-        for item in state_model.transitions
-    ]
+    transitions = [{
+        "source": item.source.name,
+        "target": item.target.name,
+        "event": item.trigger or item.label or "",
+        "trigger": item.trigger or "",
+        "guard": item.guard or "",
+        "effect": item.effect or "",
+        "satisfies": [_qualified_requirement_name(requirement) for requirement in item.satisfies],
+    } for item in state_model.transitions]
+    state_details = {
+        state.name: {
+            "entry": state.entry or "",
+            "do": state.doActivity or "",
+            "exit": state.exit or "",
+            "satisfies": [_qualified_requirement_name(requirement) for requirement in state.satisfies],
+            "final": state in state_model.finals,
+        }
+        for state in state_model.states
+    }
     machines = []
     if domain_model is not None:
         if type(domain_model).__name__ != "CoffeeMachineModel":
@@ -40,8 +64,15 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
                     "rinseDurationSeconds": machine.maintenance.rinseDurationSeconds,
                 },
             })
-    data = {"name": state_model.name, "initial": state_model.initial.name,
-            "states": states, "transitions": transitions, "machines": machines}
+    data = {
+        "name": state_model.name,
+        "initial": state_model.initial.name,
+        "states": states,
+        "finals": [state.name for state in state_model.finals],
+        "state_details": state_details,
+        "transitions": transitions,
+        "machines": machines,
+    }
     environment = Environment(
         loader=PackageLoader("core", "templates"), undefined=StrictUndefined,
         autoescape=False, keep_trailing_newline=True,
@@ -54,3 +85,11 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
 
 def generate_python(state_model, domain_model=None) -> str:
     return generate_source(state_model, domain_model)
+
+
+class StateMachineWebRenderer:
+    def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
+        destination = request.target_base.with_suffix(".html")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(generate_source(model, target="web"), encoding="utf-8")
+        return (destination,)

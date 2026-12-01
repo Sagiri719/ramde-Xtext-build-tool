@@ -1,6 +1,13 @@
 ReqModel:
     'ReqModel' name=EString
     '{'
+        ('metadata' '{'
+            ('title' title=EString)?
+            ('version' version=EString)?
+            ('revision' revision=EString)?
+            ('author' author=EString)?
+            ('organization' organization=EString)?
+        '}')?
         ('has' '{' has+=Requirement[','] '}')?
         ('risks' '{' risks+=Risk[','] '}')?
     '}'
@@ -31,8 +38,8 @@ Risk:
 
 RequirementStatus:   'DRAFT' | 'REVIEW' | 'APPROVED' | 'REJECTED';
 RequirementPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-VerificationMethod:  'ANALISYS' | 'DEMONSTRATION' | 'INSPECTION' | 'TEST';
-RequirementType:     'FUNCTIONALITY' | 'USABILITY' | 'RELIABILITY' | 'SUPORTABILITY';
+VerificationMethod:  'ANALYSIS' | 'ANALISYS' | 'DEMONSTRATION' | 'INSPECTION' | 'TEST';
+RequirementType:     'FUNCTIONALITY' | 'USABILITY' | 'RELIABILITY' | 'SUPPORTABILITY' | 'SUPORTABILITY';
 RequirementRisk:     'LOW' | 'MEDIUM' | 'HIGH';
 
 EString: STRING | ID;

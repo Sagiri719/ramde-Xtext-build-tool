@@ -1,13 +1,18 @@
-"""PlantUML object diagram for a ``ReqModel`` (port of ``EMFToPlantUMLConverter``)."""
+"""Expanded requirements diagrams with cross-referenced views for large models."""
 from __future__ import annotations
 
 import re
 import textwrap
+from math import ceil
+from pathlib import Path
 
+from ...dsl.rendering import RenderRequest
 from ...plantuml.common import Links, escape, header, quote_text, sanitize
+from ...plantuml.output import write_plantuml
 from ...plantuml.presentation import PumlRenderer
 
 class RequirementsPumlRenderer(PumlRenderer):
+    _TARGET_DETAIL_LINES_PER_VIEW = 180
     #: Node colour per requirement status (same palette as the Eclipse generator).
     STATUS_COLORS = {
         "APPROVED": "#D4EFDF",  # soft green
@@ -25,129 +30,198 @@ class RequirementsPumlRenderer(PumlRenderer):
         return RequirementsPumlRenderer.STATUS_COLORS.get(status or "", RequirementsPumlRenderer.DEFAULT_COLOR)
 
     def render(self, model, links: Links | None = None, layout: str = "dot", omit_refines: bool = False) -> str:
+        return self._render(model, links, layout)
+
+    def render_parts(self, model, links: Links | None = None, layout: str = "dot") -> list[tuple[str, str]]:
+        """Split by expanded content size, keeping refinement branches together where possible."""
+        ordered = []
+        seen: set[int] = set()
+
+        def visit(requirement) -> None:
+            if id(requirement) in seen:
+                return
+            seen.add(id(requirement))
+            ordered.append(requirement)
+            for child in requirement.requirement:
+                visit(child)
+            for risk in requirement.mitigates:
+                if id(risk) not in seen:
+                    seen.add(id(risk))
+                    ordered.append(risk)
+
+        children = {id(child) for req in model.has for child in req.requirement}
+        for requirement in model.has:
+            if id(requirement) not in children:
+                visit(requirement)
+        for requirement in model.has:
+            visit(requirement)
+        for risk in model.risks:
+            if id(risk) not in seen:
+                seen.add(id(risk))
+                ordered.append(risk)
+
+        sizes = [
+            4 + sum(len(self._attribute_lines(name, value)) for name, value in self._attributes(node))
+            for node in ordered
+        ]
+        remaining_lines = sum(sizes)
+        count = min(len(ordered), ceil(remaining_lines / self._TARGET_DETAIL_LINES_PER_VIEW))
+        if count <= 1:
+            return [("Requirements diagram", self.render(model, links, layout))]
+        groups = []
+        offset = 0
+        for remaining_views in range(count, 0, -1):
+            target = remaining_lines / remaining_views
+            group = []
+            lines = 0
+            while offset < len(ordered) - remaining_views + 1:
+                size = sizes[offset]
+                if group and abs(lines - target) <= abs(lines + size - target):
+                    break
+                group.append(ordered[offset])
+                lines += size
+                offset += 1
+            groups.append(group)
+            remaining_lines -= lines
+        locations = {
+            id(node): part for part, group in enumerate(groups, start=1) for node in group
+        }
+        return [
+            (
+                f"Requirements diagram {part} of {count}",
+                self._render(model, links, layout, locations=locations, part=part),
+            )
+            for part in range(1, count + 1)
+        ]
+
+    @staticmethod
+    def _attributes(node) -> list[tuple[str, object]]:
+        attributes = [("id", node.name)]
+        for label, attribute in (
+            ("title", "title"), ("text", "description"),
+            *((name, name) for name in ("status", "priority", "risk", "verificationMethod", "type", "author")),
+        ):
+            value = getattr(node, attribute, None)
+            if value:
+                attributes.append((label, value))
+        return attributes
+
+    @staticmethod
+    def _attribute_lines(name: str, value) -> list[str]:
+        text = f'{name} = "{quote_text(str(value or ""))}"'
+        return [
+            wrapped
+            for paragraph in text.splitlines()
+            for wrapped in (textwrap.wrap(paragraph, width=48) or [""])
+        ]
+
+    def _render(self, model, links, layout, *, locations=None, part=None) -> str:
         links = links or Links()
-        out = [line for line in header(layout) if line != "left to right direction"]
-        # Containers render their whole label bold unless the default font style is plain.
-        out[-1:-1] = ["skinparam RectangleFontStyle plain"]
-        # Inline line colours are rejected on elements; stereotype skinparams give the borders.
+        out = header(layout, direction="top to bottom")
+        out.append("skinparam classAttributeIconSize 0")
+        if locations is not None:
+            out.extend(["allowmixing", "skinparam nodesep 15", "skinparam ranksep 25"])
         borders = dict(RequirementsPumlRenderer.PRIORITY_BORDERS, **{"Unmitigated Risk": "#C0392B"})
         for stereotype, border in borders.items():
-            out[-1:-1] = [f"skinparam rectangle<<{stereotype}>> {{", f"  BorderColor {border}", "  BorderThickness 3", "}"]
+            out.extend([
+                f"skinparam class<<{stereotype}>> {{",
+                f"  BorderColor {border}",
+                "  BorderThickness 3",
+                "}",
+            ])
 
         reqs = list(model.has)
-        in_model = {id(r) for r in reqs}
-        # A requirement is nested in the first requirement that lists it; later parents get an arrow.
-        parent_of: dict[int, object] = {}
-        extra_parents: list[tuple[object, object]] = []
-        for req in reqs:
-            for child in req.requirement:
-                if id(child) not in in_model or child is req:
-                    continue
-                if id(child) in parent_of:
-                    extra_parents.append((req, child))
-                else:
-                    parent_of[id(child)] = req
-        children: dict[int, list] = {}
-        for req in reqs:
-            if id(req) in parent_of:
-                children.setdefault(id(parent_of[id(req)]), []).append(req)
-        # Members of a refinement cycle have a parent but no root above them; promote the first one.
-        reachable: set[int] = set()
+        req_aliases = {
+            id(requirement): f"requirement_{index}_{sanitize(requirement.name)}"
+            for index, requirement in enumerate(reqs)
+        }
+        risks = list({
+            id(risk): risk for risk in [*model.risks, *(risk for req in reqs for risk in req.mitigates)]
+        }.values())
+        risk_aliases = {
+            id(risk): f"risk_{index}_{sanitize(risk.name)}"
+            for index, risk in enumerate(risks)
+        }
+        mitigated = {id(risk) for req in reqs for risk in req.mitigates}
 
-        def mark(req) -> None:
-            if id(req) not in reachable:
-                reachable.add(id(req))
-                for kid in children.get(id(req), []):
-                    mark(kid)
+        def wrap_attribute(name: str, value) -> str:
+            return "  " + "\\n".join(self._attribute_lines(name, value))
 
-        roots = [r for r in reqs if id(r) not in parent_of]
-        for root in roots:
-            mark(root)
-        for req in reqs:
-            if id(req) not in reachable:
-                roots.append(req)
-                mark(req)
-
-        def ident(req) -> str:
-            return ("g_" if id(req) in children else "") + sanitize(req.name)
-
-        def label(req) -> str:
-            text = links.label(req, quote_text(req.name))
-            title = req.title or self.short_title(req.description)
-            if title:
-                text += "\\n<b>" + escape(quote_text(title)) + "</b>"
-            if req.title and req.description.strip():
-                short = textwrap.shorten(req.description, 90, placeholder="...")
-                text += "\\n--\\n" + "\\n".join(escape(quote_text(line)) for line in textwrap.wrap(short, 36))
-            details = [d for d in (req.status, req.priority) if d]
-            if details:
-                text += "\\n\\n" + " | ".join(details)
-            if req.mitigates:
-                text += "\\nrisks: " + ", ".join(quote_text(r.name) for r in req.mitigates)
-            return text
-
-        def emit(req, depth: int, seen: set[int]) -> None:
-            pad = "  " * depth
-            stereo = f" <<{req.priority}>>" if req.priority in borders else ""
-            color = RequirementsPumlRenderer.status_color(req.status)
-            kids = [c for c in children.get(id(req), []) if id(c) not in seen]
-            if kids:
-                out.append(f'{pad}rectangle "{label(req)}" as {ident(req)}{stereo} {color} {{')
-                for kid in kids:
-                    emit(kid, depth + 1, seen | {id(req)})
-                out.append(f"{pad}}}")
-            else:
-                out.append(f'{pad}rectangle "{label(req)}" as {ident(req)}{stereo} {color}')
-
-        for root in roots:
-            emit(root, 0, set())
-        out.append("")
-
-        # Risks are drawn even if unreferenced: an unmitigated risk is what a reader wants to see.
-        risks = dict.fromkeys(model.risks)
-        for req in reqs:
-            risks.update(dict.fromkeys(req.mitigates))
-        mitigated = {risk for req in reqs for risk in req.mitigates}
-        if risks:
-            out.append('rectangle "Risks" as risks #FDFEFE {')
-            for risk in risks:
-                tag = "" if risk in mitigated else " <<Unmitigated Risk>>"
-                text = links.label(risk, quote_text(risk.name))
-                title = self.short_title(risk.description)
-                if title:
-                    text += "\\n" + escape(quote_text(title))
-                out.append(f'  rectangle "{text}" as risk_{sanitize(risk.name)}{tag} {RequirementsPumlRenderer.RISK_COLOR}')
+        frame_title = f"projdsl [Model] {model.name}"
+        if part is not None:
+            frame_title += f" - diagram {part}"
+        out.append(f'frame "{escape(quote_text(frame_title))}" as model_diagram {{')
+        for requirement in reqs:
+            if locations is not None and locations[id(requirement)] != part:
+                continue
+            alias = req_aliases[id(requirement)]
+            label = links.label(requirement, quote_text(requirement.name))
+            stereotype = "<<requirement>>"
+            if requirement.priority in borders:
+                stereotype += f" <<{requirement.priority}>>"
+            color = self.status_color(requirement.status)
+            out.append(f'class "{label}" as {alias} {stereotype} {color} {{')
+            for name, value in self._attributes(requirement):
+                out.append(wrap_attribute(name, value))
             out.append("}")
-            out.append("")
 
-        # Nesting shows the primary requirement hierarchy; only the extra links need arrows.
-        for parent, child in extra_parents:
-            out.append(f"{ident(parent)} ..> {ident(child)}")
-        # One arrow per top-level group and risk; the exact requirements are listed inside the nodes.
-        links_drawn: set[tuple[str, str]] = set()
-        for req in reqs:
-            top = req
-            for _ in reqs:
-                if id(top) not in parent_of or top in roots:
-                    break
-                top = parent_of[id(top)]
-            for risk in req.mitigates:
-                edge = (ident(top), f"risk_{sanitize(risk.name)}")
-                if edge not in links_drawn:
-                    links_drawn.add(edge)
-                    out.append(f"{edge[0]} -[#C0392B,dotted]down-> {edge[1]}")
+        for risk in risks:
+            if locations is not None and locations[id(risk)] != part:
+                continue
+            alias = risk_aliases[id(risk)]
+            label = links.label(risk, quote_text(risk.name))
+            stereotype = "<<risk>>"
+            if id(risk) not in mitigated:
+                stereotype += " <<Unmitigated Risk>>"
+            out.append(
+                f'class "{label}" as {alias} {stereotype} {RequirementsPumlRenderer.RISK_COLOR} {{'
+            )
+            for name, value in self._attributes(risk):
+                out.append(wrap_attribute(name, value))
+            out.append("}")
 
-        # Hidden edges from every leaf keep the whole Risks box below all requirement groups.
-        if risks:
-            for req in reqs:
-                if id(req) not in children:
-                    out.append(f"{ident(req)} -[hidden]down-> risks")
-        out.append("")
-        out.append("legend right")
-        out.append("  Fill = status (green approved, yellow review, blue draft, red rejected)")
-        out.append("  Bold border = HIGH (orange) / CRITICAL (red) priority")
-        out.append("  Nested = refined by; dotted arrow = also refined by; red arrow = group mitigates risk")
-        out.append("  Red border = risk with no mitigating requirement")
+        continuations: set[int] = set()
+
+        def endpoint(node, aliases) -> str:
+            alias = aliases[id(node)]
+            if locations is not None and locations[id(node)] != part and id(node) not in continuations:
+                continuations.add(id(node))
+                label = f"{node.name} ... (diagram {locations[id(node)]})"
+                out.append(f'label "{escape(quote_text(label))}" as {alias}')
+            return alias
+
+        for parent in reqs:
+            for child in parent.requirement:
+                if locations is not None and part not in (locations[id(child)], locations[id(parent)]):
+                    continue
+                child_alias = endpoint(child, req_aliases)
+                parent_alias = endpoint(parent, req_aliases)
+                out.append(
+                    f"{child_alias} ..> {parent_alias} : <<refine>>"
+                )
+            for risk in parent.mitigates:
+                if locations is not None and part not in (locations[id(parent)], locations[id(risk)]):
+                    continue
+                parent_alias = endpoint(parent, req_aliases)
+                risk_alias = endpoint(risk, risk_aliases)
+                direction = "down" if locations is None else ""
+                out.append(
+                    f"{parent_alias} -[#C0392B,dotted]{direction}-> "
+                    f"{risk_alias} : <<mitigates>>"
+                )
+        out.append("}")
+        if locations is not None:
+            out.append("legend bottom")
+            out.append("  Status: green approved | yellow review | blue draft | red rejected")
+            out.append("  Priority border: orange HIGH | red CRITICAL")
+            out.append("  Dashed = refinement | red dotted = mitigation")
+            out.append("  Red risk border = unmitigated | ... = see numbered diagram")
+        else:
+            out.append("legend right")
+            out.append("  Fill = requirement status (green approved, yellow review, blue draft, red rejected)")
+            out.append("  Bold border = HIGH (orange) / CRITICAL (red) priority")
+            out.append("  Dashed arrow = requirement refinement; red dotted arrow = risk mitigation")
+            out.append("  Red border = risk with no mitigating requirement")
         out.append("endlegend")
         out.append("@enduml")
         return "\n".join(out)
@@ -158,3 +232,25 @@ class RequirementsPumlRenderer(PumlRenderer):
         text = (description or "").strip()
         match = re.match(r"\[(.+?)\]", text) or re.match(r"([^:.]{3,%d}):" % limit, text)
         return textwrap.shorten(match.group(1) if match else text, limit, placeholder="...")
+
+
+class RequirementsDiagramRenderer:
+    def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
+        diagrams = RequirementsPumlRenderer().render_parts(model, Links(request.links), request.layout)
+        paths = []
+        for index, (_, source) in enumerate(diagrams, start=1):
+            base = request.target_base
+            if index > 1:
+                base = Path(f"{base}.part-{index}")
+            paths.extend(
+                path for path in write_plantuml(source, base, svg=request.svg, png=request.png)
+                if path is not None
+            )
+        stale_part = re.compile(
+            rf"{re.escape(request.target_base.name)}\.part-(\d+)\.(?:puml|svg|png)"
+        )
+        for path in request.target_base.parent.iterdir():
+            match = stale_part.fullmatch(path.name)
+            if match and int(match.group(1)) > len(diagrams):
+                path.unlink()
+        return tuple(paths)

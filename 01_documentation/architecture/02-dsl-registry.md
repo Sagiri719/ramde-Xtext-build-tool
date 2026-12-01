@@ -13,6 +13,8 @@ classDiagram
         +str description
         +Callable configure
         +PumlRenderer renderer
+        +Mapping output_renderers
+        +tuple default_outputs
     }
     class projdsl_spec["data/projdsl.py SPEC"]
     class ucdsl_spec["data/ucdsl.py SPEC"]
@@ -22,7 +24,10 @@ classDiagram
     DSLSpec <|.. cmdsl_spec
 ```
 
-A spec is everything textX needs to know about a language, in one object: file pattern, grammar file (resolved against `02_metamodels/`), root model type, a `configure(metamodel)` hook for semantics, and the renderer used by both front ends.
+A spec contains a language's file pattern, grammar file (resolved against
+`02_metamodels/`), root model type, `configure(metamodel)` hook, PlantUML
+renderer, and named build output renderers. `default_outputs` selects the
+formats used by `ramde build` when the user does not pass `--output`.
 
 ## Discovery
 
@@ -43,7 +48,7 @@ flowchart LR
 ## projdsl semantics
 
 - **Object processor `apply_requirement_defaults`**: fills `status`, `priority`, `verificationMethod`, `type`, `risk` with `REQUIREMENT_DEFAULTS` when the attribute is absent the model means "default", not `None`.
-- **Model processor `check_model`**: rejects duplicate requirement and risk names inside one `ReqModel` with a located `TextXSemanticError`.
+- **Model processor `check_model`**: validates unique, stable requirement/risk IDs and rejects refinement cycles with located `TextXSemanticError`s.
 
 ## Referencing other grammars
 

@@ -33,10 +33,25 @@ def main():
     print(MODEL["name"])
     while True:
         print("\nState:", simulator.state)
+        details = MODEL["state_details"].get(simulator.state, {})
+        for label in ("entry", "do", "exit"):
+            if details.get(label):
+                print("{}: {}".format(label.title(), details[label]))
+        if details.get("satisfies"):
+            print("Satisfies:", ", ".join(details["satisfies"]))
+        if details.get("final"):
+            print("Final state")
         if simulator.recipe:
             print("Recipe:", simulator.recipe)
         for number, item in enumerate(simulator.available(), 1):
-            print("{}. {} -> {}".format(number, item["event"] or "(unlabeled)", item["target"]))
+            description = item["event"] or "(unlabeled)"
+            if item["guard"]:
+                description += " [{}]".format(item["guard"])
+            if item["effect"]:
+                description += " / {}".format(item["effect"])
+            if item["satisfies"]:
+                description += " (satisfies {})".format(", ".join(item["satisfies"]))
+            print("{}. {} -> {}".format(number, description, item["target"]))
         try:
             command = input(
                 "Transition number, recipes, recipe <name>, domain, reset, or quit: "

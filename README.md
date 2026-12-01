@@ -15,8 +15,9 @@ to a single machine node.
 ## Requirements
 
 - Python
+- ReportLab (installed with the project; used to generate requirements PDFs)
 - Java
-- PlantUML, jar should be included in `tools/plantuml*.jar`
+- PlantUML, jar should be included in `tools/plantuml*.jar` (only needed for diagrams)
 - Graphviz `dot` for the default `dot` layout; alternatively, use the built-in `smetana` layout without Graphviz
 - Optional, for OCL checks: a JDK and Maven to build `tools/ocl-bridge` (see [OCL Constraints](#ocl-constraints))
 
@@ -53,6 +54,17 @@ ramde build 03_models/sample_smarthome.projdsl 03_models/sample_smarthome.ucdsl
 ramde build 03_models --out build/diagrams
 ```
 
+For `.projdsl`, `ramde build` defaults to the current requirements report, a
+standalone SRS PDF, and a requirements diagram. Select outputs independently
+with repeatable `--output` options:
+
+```sh
+ramde build 03_models/CoffeeMachine.projdsl --output pdf
+ramde build 03_models/CoffeeMachine.projdsl --output srs
+ramde build 03_models/CoffeeMachine.projdsl --output srs --output diagram
+```
+
+
 Useful options:
 
 ```sh
@@ -84,7 +96,10 @@ Browser interface: [generated/coffee_machine.html](generated/coffee_machine.html
 
 ## textX Commands
 
-The grammars and generators are registered when the project is installed. You can validate individual files and generate a diagram directly with textX:
+The grammars and generators are registered when the project is installed.
+Use `ramde build` for each DSL's configured output (PDF for requirements).
+textX can validate models and generate explicit PlantUML output for diagram
+models:
 
 ```sh
 textx check 03_models/sample_smarthome.projdsl
@@ -106,7 +121,7 @@ The registry automatically discovers Python modules in `src/core/data/` that exp
 
 1. Add its grammar under `02_metamodels/`.
 2. Add `src/core/data/<name>.py` with its `DSLSpec`, metamodel configuration, validation, and any reference scoping.
-3. Add its renderer under `src/core/data/presentation/` and reference it from the spec; every DSL included in `ramde build` must provide one.
+3. Add its PlantUML renderer under `src/core/data/presentation/` and register build outputs in `output_renderers`; set `default_outputs` to choose what `ramde build` emits by default.
 4. Optionally add `02_metamodels/<name>.ocl` and set `ocl="<name>.ocl"` in the spec to enforce OCL invariants and derived values.
 5. Add the language and generator entry points in `pyproject.toml`. textX requires these packaging entries so its CLI can discover each language and target.
 
@@ -123,7 +138,7 @@ Build the bridge once (needs a JDK and Maven):
 ```sh
 ramde check                 # validate every model against its OCL invariants
 ramde check --derived       # also print derived values
-ramde build --no-ocl        # build diagrams without the OCL stage
+ramde build --no-ocl        # build outputs without the OCL stage
 ```
 
 `ramde build` runs the OCL stage automatically when the bridge jar exists, and reports violations as `file:line:col`.

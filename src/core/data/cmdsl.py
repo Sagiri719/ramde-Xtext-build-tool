@@ -5,6 +5,7 @@ from textx import get_location, get_model, textx_isinstance
 from textx.exceptions import TextXSemanticError
 
 from ..dsl.spec import DSLSpec
+from ..plantuml.output import PlantUMLDiagramRenderer
 from .presentation.coffeemachines import CoffeeMachinesPumlRenderer
 
 
@@ -53,5 +54,6 @@ SPEC = DSLSpec(
     description="Coffee-machine domain DSL (parts, sensors, connections, and recipes).",
     configure=configure,
     renderer=CoffeeMachinesPumlRenderer(),
+    output_renderers={"diagram": PlantUMLDiagramRenderer()},
     ocl="cmdsl.ocl",
 )

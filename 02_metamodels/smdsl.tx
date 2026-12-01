@@ -1,18 +1,31 @@
+reference projdsl as req
+
 StateMachineModel:
     'StateMachineModel' name=EString '{'
         'initial' initial=[State|EString]
         'states' '{' states+=State[','] '}'
+        ('finals' '{' finals+=[State|EString][','] '}')?
         ('transitions' '{' transitions+=Transition[','] '}')?
     '}'
 ;
 
 State:
     'State' name=EString
+    ('{'
+        ('entry' entry=EString)?
+        ('do' doActivity=EString)?
+        ('exit' exit=EString)?
+        ('satisfies' '(' satisfies+=[req.Requirement|EString][','] ')')?
+    '}')?
 ;
 
 Transition:
     source=[State|EString] '->' target=[State|EString]
+    ('trigger' trigger=EString)?
+    ('guard' guard=EString)?
+    ('effect' effect=EString)?
     ('label' label=EString)?
+    ('satisfies' '(' satisfies+=[req.Requirement|EString][','] ')')?
 ;
 
 EString: STRING | ID;

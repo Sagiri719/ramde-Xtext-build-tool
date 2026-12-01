@@ -1,9 +1,11 @@
 """Python descriptor for a built-in DSL extension."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Callable
+from dataclasses import dataclass, field
+from typing import Callable, Mapping
+
 from ..plantuml.presentation import PumlRenderer 
+from .rendering import OutputRenderer
 
 
 @dataclass(frozen=True)
@@ -15,4 +17,6 @@ class DSLSpec:
     description: str
     configure: Callable
     renderer: PumlRenderer
+    output_renderers: Mapping[str, OutputRenderer] = field(default_factory=dict)
+    default_outputs: tuple[str, ...] = ("diagram",)
     ocl: str | None = None

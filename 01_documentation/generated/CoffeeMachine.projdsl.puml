@@ -4,105 +4,163 @@ skinparam defaultFontName 'Segoe UI', Arial, sans-serif
 skinparam RoundCorner 8
 skinparam ArrowColor #2C3E50
 skinparam ArrowThickness 1.5
-skinparam RectangleFontStyle plain
-skinparam rectangle<<CRITICAL>> {
+top to bottom direction
+
+skinparam classAttributeIconSize 0
+allowmixing
+skinparam nodesep 15
+skinparam ranksep 25
+skinparam class<<CRITICAL>> {
   BorderColor #C0392B
   BorderThickness 3
 }
-skinparam rectangle<<HIGH>> {
+skinparam class<<HIGH>> {
   BorderColor #E67E22
   BorderThickness 3
 }
-skinparam rectangle<<Unmitigated Risk>> {
+skinparam class<<Unmitigated Risk>> {
   BorderColor #C0392B
   BorderThickness 3
 }
-
-rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:4:9 FR-BEV]]\n<b>Beverage Preparation</b>\n--\nEnd-to-end capability to select,\nverify, grind, heat, pump and\ncustomize a beverage.\n\nDRAFT | CRITICAL" as g_FR_BEV <<CRITICAL>> #D6EAF8 {
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:41:9 FR-01]]\n<b>Beverage Selection</b>\n--\nThe system shall allow the user to\nselect from the available beverage\ntypes (e.g....\n\nREVIEW | HIGH" as FR_01 <<HIGH>> #FCF3CF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:52:9 FR-02]]\n<b>Resource Verification</b>\n--\nBefore initiating a brewing cycle,\nthe system shall verify that\nsufficient water,...\n\nDRAFT | HIGH" as FR_02 <<HIGH>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:63:9 FR-03]]\n<b>Grinding Execution</b>\n--\nThe system shall activate the\ngrinder for the duration specified\nby the selected...\n\nDRAFT | HIGH" as FR_03 <<HIGH>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:74:9 FR-04]]\n<b>Heating Execution</b>\n--\nThe system shall heat water to the\nrecipe target temperature (default\nrange 90-95 degC)...\n\nAPPROVED | HIGH\nrisks: R-08" as FR_04 <<HIGH>> #D4EFDF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:86:9 FR-05]]\n<b>Pumping and Dispensing</b>\n--\nThe system shall operate the water\npump to dispense the recipe water\nvolume through the...\n\nAPPROVED | HIGH" as FR_05 <<HIGH>> #D4EFDF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:97:9 FR-06]]\n<b>Recipe Customization</b>\n--\nThe system shall allow setting\ncustom recipe parameters (water\nvolume in mL, bean...\n\nAPPROVED | MEDIUM\nrisks: R-09" as g_FR_06 #D4EFDF {
-    rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:312:9 NFR-02]]\n<b>Configurability</b>\n--\nRecipes, safe parameter limits, cup\nthreshold and rinse duration shall\nbe configurable...\n\nREVIEW | MEDIUM" as NFR_02 #FCF3CF
-  }
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:110:9 FR-11]]\n<b>Cancel Beverage</b>\n--\nThe system shall allow the user to\ncancel a beverage in progress,\nstopping grinder,...\n\nAPPROVED | MEDIUM" as FR_11 #D4EFDF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:121:9 FR-14]]\n<b>Cup Presence Detection</b>\n--\nThe system shall not start\ndispensing when no cup is detected\nunder the outlet.\n\nAPPROVED | LOW\nrisks: R-04" as FR_14 #D4EFDF
+frame "projdsl [Model] AutomaticCoffeeMachine - diagram 1" as model_diagram {
+class "FR-BEV" as requirement_0_FR_BEV <<requirement>> <<CRITICAL>> #D6EAF8 {
+  id = "FR-BEV"
+  title = "Beverage Preparation"
+  text = "End-to-end capability to select, verify,\ngrind, heat, pump and customize a beverage."
+  status = "DRAFT"
+  priority = "CRITICAL"
+  risk = "MEDIUM"
+  verificationMethod = "DEMONSTRATION"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
 }
-rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:16:9 FR-SAF]]\n<b>Safety and Fault Handling</b>\n--\nMonitoring, error states, recovery\nand hardware safety constraints.\n\nREVIEW | CRITICAL" as g_FR_SAF <<CRITICAL>> #FCF3CF {
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:134:9 FR-07]]\n<b>Resource Level Monitoring</b>\n--\nThe system shall continuously\nmonitor water level, bean container\nlevel, drip tray fill...\n\nAPPROVED | CRITICAL" as FR_07 <<CRITICAL>> #D4EFDF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:145:9 FR-08]]\n<b>Error Handling</b>\n--\nAt any time, including during a\nbrewing cycle, the system shall halt\nbrewing and enter...\n\nAPPROVED | CRITICAL" as g_FR_08 <<CRITICAL>> #D4EFDF {
-    rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:301:9 NFR-01]]\n<b>Error Visibility</b>\n--\nThe user interface shall display a\nmessage identifying the cause of any\nError state...\n\nAPPROVED | MEDIUM" as NFR_01 #D4EFDF
-  }
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:157:9 FR-12]]\n<b>Error Recovery</b>\n--\nThe system shall leave the Error\nstate and return to Idle only after\nthe error cause...\n\nDRAFT | HIGH" as FR_12 <<HIGH>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:168:9 FR-13]]\n<b>Sensor Fault Detection</b>\n--\nThe system shall detect implausible\nor missing sensor readings (water,\ntemperature,...\n\nREVIEW | HIGH\nrisks: R-07" as FR_13 <<HIGH>> #FCF3CF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:180:9 C-01]]\n<b>Safe Heating</b>\n--\nThe boiler heater must never be\nturned ON if the water level sensor\nindicates EMPTY.\n\nDRAFT | CRITICAL\nrisks: R-01" as C_01 <<CRITICAL>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:192:9 C-02]]\n<b>Grinder Safety</b>\n--\nThe grinder motor must never run if\nthe service door or the bean\ncontainer lid is open.\n\nDRAFT | CRITICAL\nrisks: R-03" as C_02 <<CRITICAL>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:204:9 C-03]]\n<b>Temperature Bound</b>\n--\nFor coffee beverages, water\ndispensing shall only occur when the\nmeasured water...\n\nDRAFT | HIGH\nrisks: R-02, R-08" as C_03 <<HIGH>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:216:9 C-04]]\n<b>Drip Tray Overflow Prevention</b>\n--\nThe brewing cycle cannot start if\nthe drip tray level is FULL.\n\nREVIEW | HIGH\nrisks: R-04" as C_04 <<HIGH>> #FCF3CF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:228:9 C-06]]\n<b>Over-Temperature Cutoff</b>\n--\nThe boiler heater shall be switched\nOFF when the measured temperature\nexceeds the...\n\nDRAFT | CRITICAL\nrisks: R-01, R-02" as C_06 <<CRITICAL>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:240:9 C-07]]\n<b>Pump Dry-Run Protection</b>\n--\nThe water pump must never run if the\nwater level sensor indicates EMPTY.\n\nDRAFT | HIGH\nrisks: R-05" as C_07 <<HIGH>> #D6EAF8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:252:9 C-08]]\n<b>Safe State on Power Restoration</b>\n--\nAfter a power loss, all actuators\nshall remain OFF and the system\nshall perform a...\n\nAPPROVED | HIGH\nrisks: R-10" as C_08 <<HIGH>> #D4EFDF
+class "FR-01" as requirement_3_FR_01 <<requirement>> <<HIGH>> #FCF3CF {
+  id = "FR-01"
+  title = "Beverage Selection"
+  text = "The system shall allow the user to\nselect from the available beverage types (e.g.\nEspresso, Americano, Hot Water)."
+  status = "REVIEW"
+  priority = "HIGH"
+  risk = "LOW"
+  verificationMethod = "DEMONSTRATION"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
 }
-rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:28:9 FR-MNT]]\n<b>Maintenance</b>\n--\nCup counting, cleaning prompt and\nblocking, cleaning cycle.\n\nAPPROVED | HIGH" as g_FR_MNT <<HIGH>> #D4EFDF {
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:265:9 FR-09]]\n<b>Cleaning Cycle</b>\n--\nAfter a configured number of cups\nthe system shall prompt the user for\na cleaning cycle...\n\nAPPROVED | HIGH\nrisks: R-06" as FR_09 <<HIGH>> #D4EFDF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:277:9 FR-10]]\n<b>Cup Counting</b>\n--\nThe system shall increment\nservedCupCount after each\nsuccessfully completed beverage.\n\nAPPROVED | MEDIUM" as FR_10 #D4EFDF
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:288:9 C-05]]\n<b>Maintenance Threshold</b>\n--\nIf servedCupCount >=\nmaxCupsBeforeCleaning, the machine\nshall block new beverage...\n\nAPPROVED | HIGH\nrisks: R-06" as C_05 <<HIGH>> #D4EFDF
+class "FR-02" as requirement_4_FR_02 <<requirement>> <<HIGH>> #D6EAF8 {
+  id = "FR-02"
+  title = "Resource Verification"
+  text = "Before initiating a brewing cycle, the\nsystem shall verify that sufficient water,\ncoffee beans (not required for Hot Water) and\ndrip tray capacity are available, and that the\nservice door and bean container lid are closed."
+  status = "DRAFT"
+  priority = "HIGH"
+  risk = "MEDIUM"
+  verificationMethod = "TEST"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
 }
-
-rectangle "Risks" as risks #FDFEFE {
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:325:9 R-01]]\nBoiler dry-fire or overheating..." as risk_R_01 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:326:9 R-02]]\nScalding" as risk_R_02 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:327:9 R-03]]\nInjury from exposed grinder while it..." as risk_R_03 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:328:9 R-04]]\nOverflow or spill from a full drip..." as risk_R_04 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:329:9 R-05]]\nPump runs dry or without a brewing..." as risk_R_05 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:330:9 R-06]]\nHygiene degradation" as risk_R_06 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:331:9 R-07]]\nFaulty or stuck sensor gives wrong..." as risk_R_07 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:332:9 R-08]]\nPoor beverage quality from out-of-..." as risk_R_08 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:333:9 R-09]]\nInvalid custom recipe parameters..." as risk_R_09 #FADBD8
-  rectangle "[[vscode://file/home/ctw04964/personal/isep2/ramde/RAMDE-26-27-1231108/project/03_models/CoffeeMachine.projdsl:334:9 R-10]]\nUnsafe or undefined machine state..." as risk_R_10 #FADBD8
+class "FR-03" as requirement_5_FR_03 <<requirement>> <<HIGH>> #D6EAF8 {
+  id = "FR-03"
+  title = "Grinding Execution"
+  text = "The system shall activate the grinder\nfor the duration specified by the selected\nbeverage recipe."
+  status = "DRAFT"
+  priority = "HIGH"
+  risk = "MEDIUM"
+  verificationMethod = "TEST"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
 }
-
-g_FR_BEV -[#C0392B,dotted]down-> risk_R_08
-g_FR_BEV -[#C0392B,dotted]down-> risk_R_09
-g_FR_BEV -[#C0392B,dotted]down-> risk_R_04
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_07
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_01
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_03
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_02
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_08
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_04
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_05
-g_FR_SAF -[#C0392B,dotted]down-> risk_R_10
-g_FR_MNT -[#C0392B,dotted]down-> risk_R_06
-FR_01 -[hidden]down-> risks
-FR_02 -[hidden]down-> risks
-FR_03 -[hidden]down-> risks
-FR_04 -[hidden]down-> risks
-FR_05 -[hidden]down-> risks
-FR_11 -[hidden]down-> risks
-FR_14 -[hidden]down-> risks
-FR_07 -[hidden]down-> risks
-FR_12 -[hidden]down-> risks
-FR_13 -[hidden]down-> risks
-C_01 -[hidden]down-> risks
-C_02 -[hidden]down-> risks
-C_03 -[hidden]down-> risks
-C_04 -[hidden]down-> risks
-C_06 -[hidden]down-> risks
-C_07 -[hidden]down-> risks
-C_08 -[hidden]down-> risks
-FR_09 -[hidden]down-> risks
-FR_10 -[hidden]down-> risks
-C_05 -[hidden]down-> risks
-NFR_01 -[hidden]down-> risks
-NFR_02 -[hidden]down-> risks
-
-legend right
-  Fill = status (green approved, yellow review, blue draft, red rejected)
-  Bold border = HIGH (orange) / CRITICAL (red) priority
-  Nested = refined by; dotted arrow = also refined by; red arrow = group mitigates risk
-  Red border = risk with no mitigating requirement
+class "FR-04" as requirement_6_FR_04 <<requirement>> <<HIGH>> #D4EFDF {
+  id = "FR-04"
+  title = "Heating Execution"
+  text = "The system shall heat water to the\nrecipe target temperature (default range 90-95\ndegC) before dispensing."
+  status = "APPROVED"
+  priority = "HIGH"
+  risk = "HIGH"
+  verificationMethod = "TEST"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
+}
+class "FR-05" as requirement_7_FR_05 <<requirement>> <<HIGH>> #D4EFDF {
+  id = "FR-05"
+  title = "Pumping and Dispensing"
+  text = "The system shall operate the water pump\nto dispense the recipe water volume through the\nbrewing chamber into the cup."
+  status = "APPROVED"
+  priority = "HIGH"
+  risk = "MEDIUM"
+  verificationMethod = "TEST"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
+}
+class "FR-06" as requirement_8_FR_06 <<requirement>> #D4EFDF {
+  id = "FR-06"
+  title = "Recipe Customization"
+  text = "The system shall allow setting custom\nrecipe parameters (water volume in mL, bean\nweight in g, target temperature in degC). Values\noutside the configured safe limits shall be\nrejected."
+  status = "APPROVED"
+  priority = "MEDIUM"
+  risk = "MEDIUM"
+  verificationMethod = "TEST"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
+}
+class "FR-11" as requirement_9_FR_11 <<requirement>> #D4EFDF {
+  id = "FR-11"
+  title = "Cancel Beverage"
+  text = "The system shall allow the user to\ncancel a beverage in progress, stopping grinder,\nheater and pump and returning to Idle."
+  status = "APPROVED"
+  priority = "MEDIUM"
+  risk = "LOW"
+  verificationMethod = "DEMONSTRATION"
+  type = "USABILITY"
+  author = "Tiago Barros"
+}
+class "FR-14" as requirement_10_FR_14 <<requirement>> #D4EFDF {
+  id = "FR-14"
+  title = "Cup Presence Detection"
+  text = "The system shall not start dispensing\nwhen no cup is detected under the outlet."
+  status = "APPROVED"
+  priority = "LOW"
+  risk = "LOW"
+  verificationMethod = "TEST"
+  type = "FUNCTIONALITY"
+  author = "Tiago Barros"
+}
+class "NFR-02" as requirement_26_NFR_02 <<requirement>> #FCF3CF {
+  id = "NFR-02"
+  title = "Configurability"
+  text = "Recipes, safe parameter limits, cup\nthreshold and rinse duration shall be\nconfigurable parameters, not hard-coded values."
+  status = "REVIEW"
+  priority = "MEDIUM"
+  risk = "LOW"
+  verificationMethod = "INSPECTION"
+  type = "SUPPORTABILITY"
+  author = "Tiago Barros"
+}
+class "R-08" as risk_7_R_08 <<risk>> #FADBD8 {
+  id = "R-08"
+  text = "Poor beverage quality from out-of-range\ntemperature or wrong recipe execution."
+}
+class "R-09" as risk_8_R_09 <<risk>> #FADBD8 {
+  id = "R-09"
+  text = "Invalid custom recipe parameters\n(volume, weight, temperature) cause unsafe or\nwasteful operation."
+}
+requirement_3_FR_01 ..> requirement_0_FR_BEV : <<refine>>
+requirement_4_FR_02 ..> requirement_0_FR_BEV : <<refine>>
+requirement_5_FR_03 ..> requirement_0_FR_BEV : <<refine>>
+requirement_6_FR_04 ..> requirement_0_FR_BEV : <<refine>>
+requirement_7_FR_05 ..> requirement_0_FR_BEV : <<refine>>
+requirement_8_FR_06 ..> requirement_0_FR_BEV : <<refine>>
+requirement_9_FR_11 ..> requirement_0_FR_BEV : <<refine>>
+requirement_10_FR_14 ..> requirement_0_FR_BEV : <<refine>>
+requirement_6_FR_04 -[#C0392B,dotted]-> risk_7_R_08 : <<mitigates>>
+requirement_26_NFR_02 ..> requirement_8_FR_06 : <<refine>>
+requirement_8_FR_06 -[#C0392B,dotted]-> risk_8_R_09 : <<mitigates>>
+label "R-04 ... (diagram 2)" as risk_3_R_04
+requirement_10_FR_14 -[#C0392B,dotted]-> risk_3_R_04 : <<mitigates>>
+label "C-03 ... (diagram 3)" as requirement_17_C_03
+requirement_17_C_03 -[#C0392B,dotted]-> risk_7_R_08 : <<mitigates>>
+}
+legend bottom
+  Status: green approved | yellow review | blue draft | red rejected
+  Priority border: orange HIGH | red CRITICAL
+  Dashed = refinement | red dotted = mitigation
+  Red risk border = unmitigated | ... = see numbered diagram
 endlegend
 @enduml
