@@ -9,7 +9,6 @@ import pytest
 
 from core.data import cmdsl, projdsl, smdsl, ucdsl
 from core.data.presentation.coffeemachines import CoffeeMachinesPumlRenderer
-from core.data.presentation.requirements import RequirementsPumlRenderer
 from core.data.presentation.statemachines import StateMachinesPumlRenderer
 from core.data.presentation.usecases import UseCasesPumlRenderer
 from core.dsl import registry
@@ -46,8 +45,8 @@ def test_builtin_specs_are_registered():
     [
         ("cmdsl", "*.domain", "domain.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer,
          {"diagram"}, ("diagram",)),
-        ("projdsl", "*.requirements", "requirements.tx", "ReqModel", RequirementsPumlRenderer,
-         {"pdf", "srs", "diagram"}, ("pdf", "srs", "diagram")),
+        ("projdsl", "*.requirements", "requirements.tx", "ReqModel", None,
+         {"pdf", "srs"}, ("pdf", "srs")),
         ("ucdsl", "*.usecase", "usecase.tx", "UCModel", UseCasesPumlRenderer,
          {"diagram"}, ("diagram",)),
         ("smdsl", "*.state", "state.tx", "StateMachineModel", StateMachinesPumlRenderer,
@@ -61,7 +60,10 @@ def test_spec_fields(name, pattern, grammar, root_type, renderer, outputs, defau
     assert spec.pattern == pattern
     assert spec.grammar == grammar
     assert spec.root_type == root_type
-    assert isinstance(spec.renderer, renderer)
+    if renderer is None:
+        assert spec.renderer is None
+    else:
+        assert isinstance(spec.renderer, renderer)
     assert set(spec.output_renderers) == outputs
     assert spec.default_outputs == defaults
     assert callable(spec.configure)

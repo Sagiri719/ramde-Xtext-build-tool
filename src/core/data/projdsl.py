@@ -1,4 +1,4 @@
-"""Requirements DSL extension: defaults, validation, and diagram rendering."""
+"""Requirements DSL extension: defaults, validation, and PDF rendering."""
 from __future__ import annotations
 
 import re
@@ -6,7 +6,6 @@ import re
 from textx import get_location
 from textx.exceptions import TextXSemanticError
 from ..documents import RequirementsPDFRenderer, RequirementsSpecificationPDFRenderer
-from .presentation.requirements import RequirementsDiagramRenderer, RequirementsPumlRenderer
 from ..dsl.spec import DSLSpec
 
 REQUIREMENT_DEFAULTS = {
@@ -114,12 +113,11 @@ SPEC = DSLSpec(
     root_type="ReqModel",
     description="Requirements DSL (ReqModel / Requirement / Risk).",
     configure=configure,
-    renderer=RequirementsPumlRenderer(),
+    renderer=None,
     output_renderers={
-        "diagram": RequirementsDiagramRenderer(),
         "pdf": RequirementsPDFRenderer(),
         "srs": RequirementsSpecificationPDFRenderer(),
     },
-    default_outputs=("pdf", "srs", "diagram"),
+    default_outputs=("pdf", "srs"),
     ocl="requirements.ocl",
 )

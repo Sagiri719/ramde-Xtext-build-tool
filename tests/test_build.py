@@ -22,10 +22,12 @@ def test_sample_models_build_with_sample_metamodels(tmp_path):
             "--metamodel-dir", str(project / "02_metamodels"), "build",
             str(project / "03_models/Example.requirements"),
             str(project / "03_models/Example.usecase"), "--out", str(tmp_path),
-            "--no-svg", "--output", "diagram",
+            "--no-svg", "--no-ocl",
         ])
         assert result.exit_code == 0, result.output
-        assert (tmp_path / "Example.requirements.puml").is_file()
+        assert (tmp_path / "Example.pdf").is_file()
+        assert (tmp_path / "Example.srs.pdf").is_file()
+        assert not (tmp_path / "Example.requirements.puml").exists()
         assert (tmp_path / "Example.usecase.puml").is_file()
     finally:
         configure_metamodels(None)
@@ -51,7 +53,7 @@ def test_cli_switches_grammar_and_constraints_together(tmp_path):
     def build(directory, model):
         return runner.invoke(main, [
             "--metamodel-dir", str(directory), "build", str(model),
-            "--out", str(tmp_path / "out"), "--no-svg", "--no-ocl", "--output", "diagram",
+            "--out", str(tmp_path / "out"), "--no-svg", "--no-ocl", "--output", "pdf",
         ])
 
     try:

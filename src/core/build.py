@@ -1,4 +1,4 @@
-"""Build models using their registered outputs: PDFs for requirements, diagrams otherwise."""
+"""Build models using their registered outputs: PDFs for requirements and others by DSL."""
 from __future__ import annotations
 
 import time

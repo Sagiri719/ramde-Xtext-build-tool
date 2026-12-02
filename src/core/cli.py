@@ -81,14 +81,10 @@ def _run_build(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines
         selected_outputs or spec.default_outputs
         for spec in matching_specs if spec is not None
     ]
-    needs_pdf = any("pdf" in output_set for output_set in effective_outputs)
     needs_diagram = any("diagram" in output_set for output_set in effective_outputs)
-    if (needs_pdf or (needs_diagram and (svg or png))) and render.find_plantuml_jar() is None:
-        if needs_pdf:
-            click.echo("warning: The full report includes requirements diagrams and requires PlantUML and Java")
-        if needs_diagram and (svg or png):
-            click.echo("warning: PlantUML jar not found, writing .puml only")
-            svg = png = False
+    if needs_diagram and (svg or png) and render.find_plantuml_jar() is None:
+        click.echo("warning: PlantUML jar not found, writing .puml only")
+        svg = png = False
     if ocl_check and not ocl.available():
         click.echo("warning: OCL bridge not built, skipping OCL checks (see tools/ocl-bridge)")
     results = build_mod.build_all(

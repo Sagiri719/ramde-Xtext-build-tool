@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from click.testing import CliRunner
 from textx.exceptions import TextXError, TextXSemanticError
 
 from core import build
+from core.cli import main
 from core.data import projdsl
-from core.data.presentation.requirements import RequirementsPumlRenderer
-from core.plantuml.common import Links
 
 
 def test_requirement_ids_reject_unstable_names(monkeypatch):
@@ -94,8 +93,6 @@ def test_ears_statements_parse_and_preserve_requirement_fields(tmp_path, stateme
     assert (requirement.verificationMethod, requirement.type, requirement.author, requirement.risk) == (
         "TEST", "FUNCTIONALITY", "Author", "MEDIUM"
     )
-    diagram = RequirementsPumlRenderer().render(model, links=Links("none"))
-    assert expected in diagram.replace("\\n", " ")
 
 
 @pytest.mark.parametrize(
@@ -119,149 +116,28 @@ def test_invalid_ears_statements_are_rejected(tmp_path, statement):
         build.load_model(source)
 
 
-def test_requirements_diagram_handles_title_without_description():
-    requirement = SimpleNamespace(
-        name="FR-01", title="Beverage selection", description=None,
-        status="DRAFT", priority="LOW", mitigates=[], requirement=[],
+def test_requirements_build_emits_only_pdfs_without_plantuml(tmp_path, monkeypatch):
+    source = tmp_path / "Example.requirements"
+    source.write_text(
+        'ReqModel Example { has { Requirement "REQ-1" { THE SYSTEM SHALL "respond"; } } }',
+        encoding="utf-8",
     )
-    model = SimpleNamespace(name="Coffee Machine", has=[requirement], risks=[])
-
-    source = RequirementsPumlRenderer().render(model, links=Links("none"))
-
-    assert "Beverage selection" in source
-
-
-@pytest.mark.parametrize("node_count, expected_parts", [(4, 1), (17, 2), (36, 4), (43, 5), (72, 8)])
-def test_split_diagrams_preserve_nodes_and_cross_view_relations(node_count, expected_parts):
-    import re
-
-    requirements = [
-        SimpleNamespace(
-            name=f"FR-{index}", title=f"Requirement {index}", description="Full description",
-            status="DRAFT", priority="LOW", mitigates=[], requirement=[],
-        )
-        for index in range(node_count - 2)
-    ]
-    for parent, child in zip(requirements, requirements[1:]):
-        parent.requirement.append(child)
-    risks = [
-        SimpleNamespace(name="R-1", description="Shared risk"),
-        SimpleNamespace(name="R-2", description="Unmitigated risk"),
-    ]
-    requirements[0].mitigates.append(risks[0])
-    requirements[-1].mitigates.append(risks[0])
-    model = SimpleNamespace(name="Example", has=requirements, risks=risks)
-
-    parts = RequirementsPumlRenderer().render_parts(model, Links("none"))
-
-    assert len(parts) == expected_parts
-    sources = [source for _, source in parts]
-    requirement_aliases = {
-        id(node): f"requirement_{index}_FR_{index}" for index, node in enumerate(requirements)
-    }
-    expected_edges = {
-        (requirement_aliases[id(child)], requirement_aliases[id(parent)])
-        for parent in requirements for child in parent.requirement
-    } | {
-        (requirement_aliases[id(parent)], "risk_0_R_1")
-        for parent in requirements if parent.mitigates
-    }
-    actual_edges = set()
-    view_sizes = []
-    for node in [*requirements, *risks]:
-        assert sum(f'class "{node.name}" as ' in source for source in sources) == 1
-    for index, source in enumerate(sources, start=1):
-        requirement_count = len(re.findall(r'^class "FR-', source, re.MULTILINE))
-        risk_count = len(re.findall(r'^class "R-', source, re.MULTILINE))
-        view_sizes.append(requirement_count * 9 + risk_count * 6)
-        declarations = set(re.findall(r" as (\w+)", source))
-        for left, right in re.findall(r"^(\w+) (?:\.\.>|-\[.*?\](?:down)?->) (\w+) :", source, re.MULTILINE):
-            assert left in declarations and right in declarations
-            actual_edges.add((left, right))
-        if expected_parts > 1:
-            for name, destination in re.findall(r'label "([^"]+) \.\.\. \(diagram (\d+)\)"', source):
-                assert int(destination) != index
-                assert f'class "{name}" as ' in sources[int(destination) - 1]
-    combined = "\n".join(sources)
-    assert actual_edges == expected_edges
-    assert max(view_sizes) - min(view_sizes) <= 9
-    assert combined.count('text = "Full description"') == len(requirements)
-    assert combined.count('status = "DRAFT"') == len(requirements)
-    assert combined.count('priority = "LOW"') == len(requirements)
-    if expected_parts > 1:
-        assert 'label "' in combined
-        assert "<<continuation>>" not in combined
-
-
-def test_diagram_count_scales_with_description_size():
-    requirements = [
-        SimpleNamespace(
-            name=f"FR-{index}", title=f"Requirement {index}", description="Short text",
-            status="DRAFT", priority="LOW", mitigates=[], requirement=[],
-        )
-        for index in range(8)
-    ]
-    model = SimpleNamespace(name="Example", has=requirements, risks=[])
-    renderer = RequirementsPumlRenderer()
-    short_parts = renderer.render_parts(model, Links("none"))
-    for requirement in requirements:
-        requirement.description = "Expanded requirement text. " * 25 + "END_DESCRIPTION"
-
-    long_parts = renderer.render_parts(model, Links("none"))
-
-    assert len(long_parts) > len(short_parts)
-    assert "\n".join(source for _, source in long_parts).count("END_DESCRIPTION") == len(requirements)
-
-
-def test_diagram_split_at_detail_line_target():
-    requirements = [
-        SimpleNamespace(
-            name=f"FR-{index}", title=f"Requirement {index}", description="Short text",
-            status="DRAFT", priority="LOW", mitigates=[], requirement=[],
-        )
-        for index in range(11)
-    ]
-    model = SimpleNamespace(name="Example", has=requirements[:10], risks=[])
-    renderer = RequirementsPumlRenderer()
-
-    assert len(renderer.render_parts(model, Links("none"))) == 1
-    model.has = requirements
-    assert len(renderer.render_parts(model, Links("none"))) == 2
-
-
-def test_rebuilding_fewer_views_removes_only_obsolete_diagram_parts(tmp_path):
-    from core.data.presentation.requirements import RequirementsDiagramRenderer
-    from core.dsl.rendering import RenderRequest
-
-    requirements = [
-        SimpleNamespace(
-            name=f"FR-{index}", title=f"Requirement {index}", description="Full description",
-            status="DRAFT", priority="LOW", mitigates=[], requirement=[],
-        )
-        for index in range(50)
-    ]
-    model = SimpleNamespace(name="Example", has=requirements, risks=[])
-    request = RenderRequest(
-        source=Path("Example.requirements"), target_base=tmp_path / "Example.requirements",
-        links="none", layout="dot", svg=False, png=False, omit_refines=False,
+    out_dir = tmp_path / "out"
+    monkeypatch.setattr(
+        "core.cli.render.find_plantuml_jar",
+        lambda: pytest.fail("Requirements PDFs must not need PlantUML"),
     )
-    renderer = RequirementsDiagramRenderer()
-    assert len(renderer.render(model, request)) == 5
-    (tmp_path / "Example.requirements.part-2.svg").write_text("<svg/>")
-    (tmp_path / "Example.requirements.part-3.png").write_bytes(b"old image")
-    unrelated = [
-        tmp_path / "Other.requirements.part-3.puml",
-        tmp_path / "Example.requirements.part-notes.puml",
-        tmp_path / "Example.requirements.part-3.txt",
-    ]
-    for path in unrelated:
-        path.write_text("Keep this file")
-    model.has = requirements[:2]
 
-    paths = renderer.render(model, request)
+    result = CliRunner().invoke(
+        main, ["build", str(source), "--out", str(out_dir), "--no-ocl"],
+    )
 
-    assert paths == (tmp_path / "Example.requirements.puml",)
-    assert not list(tmp_path.glob("Example.requirements.part-[2-5].puml"))
-    assert not (tmp_path / "Example.requirements.part-2.svg").exists()
-    assert not (tmp_path / "Example.requirements.part-3.png").exists()
-    assert all(path.read_text() == "Keep this file" for path in unrelated)
+    assert result.exit_code == 0, result.output
+    assert {path.name for path in out_dir.iterdir()} == {"Example.pdf", "Example.srs.pdf"}
+    assert "Example.requirements.puml" not in {path.name for path in out_dir.iterdir()}
+
+    diagram = CliRunner().invoke(
+        main, ["build", str(source), "--out", str(out_dir), "--no-ocl", "--output", "diagram"],
+    )
+    assert diagram.exit_code != 0
+    assert "None of the selected output formats are supported" in diagram.output

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date
-from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -18,7 +17,6 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     BaseDocTemplate,
     Frame,
-    Image,
     LongTable,
     PageBreak,
     Paragraph,
@@ -269,7 +267,7 @@ def _draw_page(canvas, doc, title: str) -> None:
     canvas.restoreState()
 
 
-def _write_pdf(path: Path, source: Path, model, related_models, diagrams) -> None:
+def _write_pdf(path: Path, source: Path, model, related_models) -> None:
     styles = _styles()
     title = model.title or model.name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -350,26 +348,6 @@ def _write_pdf(path: Path, source: Path, model, related_models, diagrams) -> Non
             ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ]))
         story.append(risk_table)
-
-    if diagrams:
-        story.append(_paragraph("Diagram index", styles["RAMDEHeading"]))
-        story.append(_paragraph(
-            "Expanded requirements and risk relationships, divided by content size. "
-            "Plain labels (ID ... (diagram N)) point to requirements or risks in another diagram. "
-            "Related use-case and domain-model diagrams follow the requirements views.",
-            styles["RAMDEBody"],
-        ))
-        for diagram_title, _ in diagrams:
-            story.append(_paragraph(diagram_title, styles["RAMDEBody"]))
-        for diagram_title, png_data in diagrams:
-            story.append(PageBreak())
-            story.append(_paragraph(diagram_title, styles["RAMDEHeading"]))
-            image = Image(BytesIO(png_data))
-            max_height = doc.height - 20 * mm
-            scale = min(doc.width / image.drawWidth, max_height / image.drawHeight, 1)
-            image.drawWidth *= scale
-            image.drawHeight *= scale
-            story.append(image)
 
     try:
         doc.build(
@@ -570,27 +548,9 @@ class RequirementsPDFRenderer(OutputRenderer):
             raise DocumentBuildError(f"Cannot prepare requirements traceability for the PDF:\n{failures}")
 
         related_models = request.related_models or ((request.source, model),)
-        from .data.presentation.requirements import RequirementsPumlRenderer
-        from .plantuml import to_plantuml
-        from .plantuml.common import Links
-        from .plantuml.render import render
-
-        diagrams = [
-            (title, render(source, "png"))
-            for title, source in RequirementsPumlRenderer().render_parts(model, Links("none"), request.layout)
-        ]
-        diagrams.extend(
-            (
-                f"{'Use cases' if source.suffix == '.usecase' else 'Domain model'}: {related.name}",
-                render(to_plantuml(
-                    related, Links("none"), request.layout, omit_refines=request.omit_refines,
-                ), "png"),
-            )
-            for source, related in related_models if source.suffix in {".usecase", ".domain"}
-        )
 
         destination = request.target_base.with_suffix(".pdf")
-        _write_pdf(destination, request.source, model, related_models, diagrams)
+        _write_pdf(destination, request.source, model, related_models)
         return (destination,)
 
 

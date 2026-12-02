@@ -7,7 +7,14 @@ from textx import get_model
 
 from ...plantuml.common import Links, escape, header, quote_text, sanitize
 from ...plantuml.presentation import PumlRenderer
-from .requirements import RequirementsPumlRenderer
+
+_REQUIREMENT_STATUS_COLORS = {
+    "APPROVED": "#D4EFDF",
+    "REVIEW": "#FCF3CF",
+    "DRAFT": "#D6EAF8",
+    "REJECTED": "#FADBD8",
+}
+
 
 class UseCasesPumlRenderer(PumlRenderer):
     WRAP = 30
@@ -86,7 +93,7 @@ class UseCasesPumlRenderer(PumlRenderer):
                 details = [d for d in (requirement.status, requirement.priority) if d]
                 if details:
                     label += "\\n--\\n" + " | ".join(details)
-                color = RequirementsPumlRenderer.status_color(requirement.status)
+                color = _REQUIREMENT_STATUS_COLORS.get(requirement.status or "", "#EAECEE")
                 out.append(f'rectangle "{label}" as {requirement_id} {color}')
             out.append("")
 

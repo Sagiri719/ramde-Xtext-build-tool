@@ -4,12 +4,12 @@
 
 - Python
 - ReportLab (installed with the project; used to generate requirements PDFs)
-- Java
-- PlantUML, jar should be included in `tools/plantuml*.jar` (only needed for diagrams)
+- Java and a PlantUML jar in `tools/plantuml*.jar` (only needed for diagrams)
 - Graphviz `dot` for the default `dot` layout; alternatively, use the built-in `smetana` layout without Graphviz
 - Optional, for OCL checks: a JDK and Maven to build `tools/ocl-bridge` (see [OCL Constraints](#ocl-constraints))
 
-PlantUML source (`.puml`) can be generated without Java or Graphviz by disabling SVG output.
+Requirements build directly to PDF and do not need PlantUML. Other diagram outputs
+can include PlantUML source (`.puml`) without Java or Graphviz by disabling SVG output.
 
 ## Install
 
@@ -30,7 +30,7 @@ sample snapshots in `02_metamodels/` and small models in `03_models/`
 for trying the tool independently:
 
 ```sh
-ramde build 03_models/Example.requirements 03_models/Example.usecase --no-svg --output diagram
+ramde build 03_models/Example.requirements 03_models/Example.usecase --no-svg
 ```
 
 Alternatively, pass `--metamodel-dir /path/to/docs/01_metamodels` **before** the
@@ -39,7 +39,7 @@ Alternatively, pass `--metamodel-dir /path/to/docs/01_metamodels` **before** the
 the `.tx` and `.ocl` files for the registered DSLs being used. Grammar changes
 must preserve the classes and fields expected by the Python validators and renderers.
 
-## Generate Diagrams
+## Build Outputs
 
 ```sh
 ramde build
@@ -52,14 +52,13 @@ ramde build 03_models/Example.requirements 03_models/Example.usecase
 ramde build 03_models --out build/diagrams
 ```
 
-For `.requirements`, `ramde build` defaults to the current requirements report, a
-standalone SRS PDF, and a requirements diagram. Select outputs independently
-with repeatable `--output` options:
+For `.requirements`, `ramde build` emits the requirements report PDF and a
+standalone SRS PDF. Requirements do not produce PlantUML diagrams. Select either
+PDF independently with repeatable `--output` options:
 
 ```sh
 ramde build 03_models/Example.requirements --output pdf
 ramde build 03_models/Example.requirements --output srs
-ramde build 03_models/Example.requirements --output srs --output diagram
 ```
 
 Useful options:
