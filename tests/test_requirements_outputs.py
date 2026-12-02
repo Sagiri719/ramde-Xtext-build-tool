@@ -131,7 +131,7 @@ def test_requirements_diagram_handles_title_without_description():
     assert "Beverage selection" in source
 
 
-@pytest.mark.parametrize("node_count, expected_parts", [(4, 1), (17, 1), (36, 2), (43, 3), (72, 4)])
+@pytest.mark.parametrize("node_count, expected_parts", [(4, 1), (17, 2), (36, 4), (43, 5), (72, 8)])
 def test_split_diagrams_preserve_nodes_and_cross_view_relations(node_count, expected_parts):
     import re
 
@@ -213,6 +213,22 @@ def test_diagram_count_scales_with_description_size():
     assert "\n".join(source for _, source in long_parts).count("END_DESCRIPTION") == len(requirements)
 
 
+def test_diagram_split_at_detail_line_target():
+    requirements = [
+        SimpleNamespace(
+            name=f"FR-{index}", title=f"Requirement {index}", description="Short text",
+            status="DRAFT", priority="LOW", mitigates=[], requirement=[],
+        )
+        for index in range(11)
+    ]
+    model = SimpleNamespace(name="Example", has=requirements[:10], risks=[])
+    renderer = RequirementsPumlRenderer()
+
+    assert len(renderer.render_parts(model, Links("none"))) == 1
+    model.has = requirements
+    assert len(renderer.render_parts(model, Links("none"))) == 2
+
+
 def test_rebuilding_fewer_views_removes_only_obsolete_diagram_parts(tmp_path):
     from core.data.presentation.requirements import RequirementsDiagramRenderer
     from core.dsl.rendering import RenderRequest
@@ -230,7 +246,7 @@ def test_rebuilding_fewer_views_removes_only_obsolete_diagram_parts(tmp_path):
         links="none", layout="dot", svg=False, png=False, omit_refines=False,
     )
     renderer = RequirementsDiagramRenderer()
-    assert len(renderer.render(model, request)) == 3
+    assert len(renderer.render(model, request)) == 5
     (tmp_path / "Example.requirements.part-2.svg").write_text("<svg/>")
     (tmp_path / "Example.requirements.part-3.png").write_bytes(b"old image")
     unrelated = [
@@ -245,7 +261,7 @@ def test_rebuilding_fewer_views_removes_only_obsolete_diagram_parts(tmp_path):
     paths = renderer.render(model, request)
 
     assert paths == (tmp_path / "Example.requirements.puml",)
-    assert not list(tmp_path.glob("Example.requirements.part-[23].puml"))
+    assert not list(tmp_path.glob("Example.requirements.part-[2-5].puml"))
     assert not (tmp_path / "Example.requirements.part-2.svg").exists()
     assert not (tmp_path / "Example.requirements.part-3.png").exists()
     assert all(path.read_text() == "Keep this file" for path in unrelated)

@@ -12,7 +12,7 @@ from ...plantuml.output import write_plantuml
 from ...plantuml.presentation import PumlRenderer
 
 class RequirementsPumlRenderer(PumlRenderer):
-    _TARGET_DETAIL_LINES_PER_VIEW = 180
+    _TARGET_DETAIL_LINES_PER_VIEW = 90
     #: Node colour per requirement status (same palette as the Eclipse generator).
     STATUS_COLORS = {
         "APPROVED": "#D4EFDF",  # soft green

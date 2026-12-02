@@ -44,7 +44,7 @@ dependency; the full report lists and embeds the requirements and related
 use-case and domain-model diagrams (but not state-machine diagrams).
 Same-named sibling models provide textual traceability and coverage information.
 Large requirement/risk graphs are partitioned by their expanded content size
-(a target of 180 wrapped detail lines per view). Once the number of views is
+(a target of 90 wrapped detail lines per view). Once the number of views is
 known, content is balanced between them instead of filling each view to a hard
 limit and leaving a small last view. Individual nodes stay intact, and there is
 no cap on the number of views. Each local node retains
